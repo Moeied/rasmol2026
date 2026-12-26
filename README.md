@@ -1,76 +1,76 @@
 # RasMol 2026 – Modern SDL2 & 64-Bit Edition
 
-En modernisert, kryssplattform 3D-molekyl-, atom- og kjernevisualiserer bygget på den klassiske **RasMol v2.6b2**-motoren – utvidet med ekte 32-bits SDL2-grafikk, 64-bits indeksering for gigantiske biomolekyler (>1 million atomer), moderne mmCIF-støtte, anaglyf 3D-brillemodus, direkte nedlasting fra RCSB PDB samt interaktiv avstands-, vinkel-, atom- og kjerneinspeksjon.
+A modernized, cross-platform 3D molecular, atomic, and nuclear visualizer built upon the classic **RasMol v2.6b2** engine—extended with true 32-bit SDL2 graphics, 64-bit indexing for macromolecular complexes (>1 million atoms), native mmCIF support, Red/Cyan Anaglyph 3D mode, direct RCSB PDB fetching, and interactive distance, angle, 3D atom, and 3D nucleus inspection.
 
 ---
 
-## 1. Bakgrunn og originalt opphav
+## 1. Background and Original Attribution
 
-* **Originalt program:** RasMol v2.6b2 (August 1995)
-* **Opprinnelig forfatter:** Roger Sayle (Biomolecular Structures Group, Glaxo Research and Development, Greenford, Middlesex, Storbritannia)
-* **Historisk betydning:** RasMol var et pionerprogram innen strukturell bioinformatikk og kjemi på 1990-tallet, kjent for sin lynraske programvarebaserte 3D-rendering av proteiner, DNA og små molekyler uten krav til dyr 3D-maskinvare.
+* **Original Software:** RasMol v2.6b2 (August 1995)
+* **Original Author:** Roger Sayle (Biomolecular Structures Group, Glaxo Research and Development, Greenford, Middlesex, United Kingdom)
+* **Historical Significance:** RasMol pioneered structural bioinformatics and molecular graphics in the 1990s, renowned for its blazingly fast software-based 3D rendering of proteins, DNA, and small molecules without requiring dedicated 3D hardware.
 
-Den originale Unix/Linux-utgaven var skrevet for eldre X11 (`Xlib`), 8-bits fargepaletter og 16-bits atomindekser (maks 32 767 atomer). Denne utgaven bevarer den lynraske programvarerendereren fra 2.6b2, men oppgraderer hele arkitekturen til moderne 64-bits plattformer og henter inn flere av nøkkelfunksjonene kjent fra RasMol 2.7.5.
-
----
-
-## 2. Nye funksjoner og forbedringer i denne utgaven
-
-### A. 64-bits indeksering og storskala-rendering
-* **64-bits atom- og gruppeindekser (`int64_t`):** Oppgradert fra originale 16-bits `short`-indekser til 64-bits heltall i `molecule.h` og `sdl_gui.h`. Dette fjerner 32 767-grensen og gjør det mulig å laste inn komplette ribosomer (f.eks. `4V5D`, >140 000 atomer) og viruskapsider med over 1 million atomer.
-* **4K-sikret pikselbuffer:** `CreateImage()` allokerer en stabil pikselbuffer med 4K-kapasitet som gjør vindusmaksimering, minimering og gjenoppretting helt fritt for minnefeil.
-
-### B. Moderne filformater og direkte PDB-nedlasting (`sdl_cif.c`, `sdl_fetch.c`)
-* **Egen mmCIF-leser (`sdl_cif.c`):** Parser `_atom_site`-tabeller i moderne `.cif` (mmCIF)-filer med støtte for ubegrenset atomantall, flerbokstavs kjede-ID-er, B-faktorer, hetatomer, automatisk sentrering og kovalent bindingsberegning.
-* **Direkte nedlasting fra RCSB PDB (`sdl_fetch.c`):** Velg **Fil → Hent fra PDB-ID...** (*File → Fetch PDB ID...*), skriv inn en 4-tegns PDB-kode (f.eks. `4HHB`, `1DWN`, `4V5D`, `7BV2`), og filen lastes automatisk ned til undermappen `Molecules/` og åpnes direkte i 3D.
-
-### C. Anaglyf 3D-brillemodus og forbedret sylinderkvalitet (`sdl_anaglyph.c`, `pixutils.c`)
-* **Anaglyf 3D (Rød/Cyan) (`sdl_anaglyph.c`):** Aktiveres under **Valg → Anaglyf 3D (Rød/Cyan)**. Beregner to separate kameravinkler (venstre øye i rød kanal, høyre øye i cyan kanal) for ekte 3D-dybde med rød/cyan-briller – fungerer både på **molekyler**, **3D-atomer** og **3D-atomkjerner**.
-* **Avrundede sylinderender og anti-aliasing:** `DrawCylinder()` i `pixutils.c` tegner dybdesorterte endekuler i skjøtene, kombinert med sanntids kantutjevning (`Smooth3DCanvas` i `sdlwin.c`) for glatte `Sticks`- og `Backbone`-visninger.
-* **Ren PNG-skjermbildeeksport:** Lagrer 3D-lerretet (uten toppmeny og konsoll) som tidsstemplede `.png`-filer direkte i `~/Bilder/rasmol/` (Linux/macOS) eller `%USERPROFILE%\Pictures\rasmol\` (Windows).
-
-### D. Interaktiv avstands-/vinkelmåler og 3D-atom-/kjerneinspektør (`sdl_measure.c`, `sdl_atom3d.c`)
-* **Interaktiv avstands- og vinkelmåler (`sdl_measure.c`):**
-  * Hold inne **`Shift` + klikk** på to atomer for å tegne en 3D-målelinje og vise avstanden i Ångström (\(\text{\AA}\)).
-  * Hold inne **`Shift` + klikk** på et tredje atom for å beregne og vise bindingsvinkelen i grader (\(^\circ\)).
-  * **`Shift` + klikk** på bakgrunnen (eller et fjerde atom) nullstiller målingen.
-* **3D-atomvisning (`sdl_atom3d.c`):** Klikk på et hvilket som helst atom i et molekyl (eller velg et grunnstoff fra periodesystemet) for å åpne en interaktiv 3D-Bohr-modell med roterende elektronskall, perspektiv, grunnstoffdata og full 3D-rotasjon/zoom.
-* **3D-kjernevisning (`sdl_atom3d.c`):** Klikk på atomkjernen inne i atomvisningen for å zoome helt inn på protonene og nøytronene i 3D, med informasjon om massetall (\(A = Z + N\)), kvarkoppbygging (`uud` / `udd`) og sterk kjernekraft.
-* **Komplett periodesystem:** Inneholder alle **118 grunnstoffer** (`H` til `Og`) med atommasse, elektronkonfigurasjon og nøytrontall.
-
-### E. Brukergrensesnitt og flerspråklig støtte (`sdl_ui.c`, `sdl_lang.c`, `rasmol_help.py`)
-* **Innebygd toppmeny, molekyl-infopanel og bunnkonsoll:** Rullegardinmenyer for *Fil*, *Visning*, *Farger*, *Valg*, *Konsoll*, *Språk* og *Hjelp*, høyrejustert molekyl-infopanel (filnavn, kjeder, grupper, atomer og bindinger) og kommandolinje med historikk (`Pil opp/ned`) og `Tab`-skjuling.
-* **Indeksert språksystem (`Languages/*.lang`):** All grensesnitttekst lastes dynamisk fra `Languages/` ved oppstart, med øyeblikkelig språkbytte i toppmenyen og automatisk oppdagelse av nye `.lang`-filer.
+The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palettes, and 16-bit atom indices (capped at 32,767 atoms). This edition preserves the fast software renderer of 2.6b2 while upgrading the architecture to modern 64-bit platforms and incorporating key capabilities introduced in RasMol 2.7.5.
 
 ---
 
-## 3. Prosjektstruktur
+## 2. New Features and Enhancements
 
-| Fil / Mappe | Beskrivelse |
+### A. 64-Bit Indexing and Large-Scale Rendering
+* **64-Bit Atom and Group Indices (`int64_t`):** Upgraded from the original 16-bit `short` indices to 64-bit integers in `molecule.h` and `sdl_gui.h`. This removes the 32,767-atom limit, enabling full ribosomes (e.g., `4V5D`, >140,000 atoms) and viral capsids with over 1 million atoms to load smoothly.
+* **4K-Protected Pixel Buffer:** `CreateImage()` allocates a stable 4K-capable pixel buffer, making window maximization, minimization, and restoration completely immune to buffer reallocation crashes.
+
+### B. Modern File Formats and Direct PDB Fetching (`sdl_cif.c`, `sdl_fetch.c`)
+* **Native mmCIF Parser (`sdl_cif.c`):** Parses `_atom_site` tables in modern `.cif` (mmCIF) files with support for unlimited atom counts, multi-character chain IDs, B-factors, hetero atoms, automatic centering, and covalent bond calculation.
+* **Direct RCSB PDB Download (`sdl_fetch.c`):** Select **File → Fetch PDB ID...**, enter a 4-character PDB code (e.g., `4HHB`, `1DWN`, `4V5D`, `7BV2`), and the structure is automatically downloaded into the `Molecules/` directory and opened in 3D.
+
+### C. Anaglyph 3D Stereo Mode and Cylinder Quality (`sdl_anaglyph.c`, `pixutils.c`)
+* **Anaglyph 3D (Red/Cyan) (`sdl_anaglyph.c`):** Enabled via **Options → Anaglyph 3D (Red/Cyan)**. Renders two distinct camera angles (left eye in the red channel, right eye in the cyan channel) for true stereoscopic 3D depth with red/cyan glasses—working across **molecules**, **3D atoms**, and **3D atomic nuclei**.
+* **Rounded Cylinder End-Caps and Anti-Aliasing:** `DrawCylinder()` in `pixutils.c` renders depth-sorted spherical end-caps at bond joints, paired with real-time edge anti-aliasing (`Smooth3DCanvas` in `sdlwin.c`) for smooth `Sticks` and `Backbone` representations.
+* **Clean PNG Snapshot Export:** Saves the 3D viewport (excluding the top menu bar and bottom console) as timestamped `.png` files directly into `~/Pictures/rasmol/` or `~/Bilder/rasmol/` (Linux/macOS) or `%USERPROFILE%\Pictures\rasmol\` (Windows).
+
+### D. Interactive Distance/Angle Measurement and 3D Atom/Nucleus Inspector (`sdl_measure.c`, `sdl_atom3d.c`)
+* **Interactive Distance and Angle Measurement (`sdl_measure.c`):**
+  * Hold **`Shift` + click** on two atoms to draw a 3D dashed measurement line and display the exact distance in Ångströms ($\text{\AA}$).
+  * Hold **`Shift` + click** on a third atom to calculate and display the bond angle in degrees ($^\circ$).
+  * **`Shift` + click** on the background (or a fourth atom) clears the active measurement.
+* **3D Atom Inspector (`sdl_atom3d.c`):** Click any atom in a molecule (or pick an element from the Periodic Table) to launch an animated 3D Bohr model featuring orbiting electron shells, 3D perspective, elemental properties, and full 3D rotation/zoom.
+* **3D Nucleus Inspector (`sdl_atom3d.c`):** Click the atomic nucleus inside the Atom Inspector to zoom into the protons and neutrons in 3D, displaying mass number ($A = Z + N$), quark composition (`uud` / `udd`), and strong nuclear force details.
+* **Complete Periodic Table:** Includes all **118 elements** (`H` through `Og`) with atomic mass, electron configuration, and neutron count.
+
+### E. User Interface and Multilingual Support (`sdl_ui.c`, `sdl_lang.c`, `rasmol_help.py`)
+* **Built-In Menu Bar, Molecule Info Panel, and Console:** Dropdown menus for *File*, *Display*, *Colours*, *Options*, *Console*, *Language*, and *Help*, a right-aligned Molecule Info panel (filename, chains, groups, atoms, and bonds), and a command console with history (`Up/Down` arrows) and `Tab` toggle.
+* **Indexed Localization System (`Languages/*.lang`):** All UI strings are loaded dynamically from `Languages/` at startup, allowing instant language switching from the top menu and automatic discovery of new `.lang` files.
+
+---
+
+## 3. Project Structure
+
+| File / Directory | Description |
 | :--- | :--- |
-| `sdlwin.c` | Kjernebackend for SDL2-vindu, hendelsesløkke, mus/tastatur, anti-aliasing og pikselbuffer |
-| `sdl_ui.c` | Toppmeny, rullegardiner, kommandolinje, molekyl-infopanel og PNG-eksport |
-| `sdl_lang.c` | Språkmotor som leser `Languages/*.lang` og bygger dynamiske menyer |
-| `sdl_atom3d.c` | 3D-atomvisning, 3D-kjernevisning, 118-grunnstofftabell og atomklikk |
-| `sdl_anaglyph.c` | Stereoskopisk anaglyf 3D-rendering (rød/cyan) for molekyler, atomer og kjerner |
-| `sdl_cif.c` | Egen mmCIF-parser (`.cif`) med 64-bits atomindekser for store biomolekyler |
-| `sdl_fetch.c` | Nedlastingsmodul som henter `.cif`-strukturer fra RCSB PDB til `Molecules/` |
-| `sdl_measure.c` | Interaktiv 3D avstands- (\(\text{\AA}\)) og vinkelmåler (\(^\circ\)) ved `Shift + klikk` |
-| `sdl_gui.h` | Felles headerfil som knytter sammen alle SDL2-modulene |
-| `rasmol_help.py` | Kryssplattform GUI (`tkinter`) for Hjelp, filvelger, PDB-ID-henting og Periodesystem |
-| `Languages/` | Mappe med indekserte språkfiler (`norsk.lang`, `english.lang`, m.fl.) |
-| `Molecules/` | Undermappe hvor nedlastede `.cif`-filer fra RCSB PDB lagres |
-| `pixutils.c` / `render.c` | RasMols 3D-renderingsmotor med forbedrede, avrundede sylinderender |
+| `sdlwin.c` | Core SDL2 display backend, event loop, mouse/keyboard handling, anti-aliasing, and pixel buffer |
+| `sdl_ui.c` | Top menu bar, dropdowns, command console, molecule info panel, and PNG export |
+| `sdl_lang.c` | Localization engine loading `Languages/*.lang` and building dynamic menus |
+| `sdl_atom3d.c` | 3D atom viewer, 3D nucleus viewer, 118-element table, and atom picking |
+| `sdl_anaglyph.c` | Stereoscopic Red/Cyan Anaglyph 3D renderer for molecules, atoms, and nuclei |
+| `sdl_cif.c` | Native mmCIF (`.cif`) parser with 64-bit atom indexing for large macromolecules |
+| `sdl_fetch.c` | Downloader module fetching `.cif` structures from RCSB PDB into `Molecules/` |
+| `sdl_measure.c` | Interactive 3D distance ($\text{\AA}$) and bond angle ($^\circ$) measurement via `Shift + click` |
+| `sdl_gui.h` | Shared header uniting all SDL2 GUI and extension modules |
+| `rasmol_help.py` | Cross-platform GUI (`tkinter`) for Help, file dialog, PDB ID fetcher, and Periodic Table |
+| `Languages/` | Directory containing indexed language files (`english.lang`, `norsk.lang`, etc.) |
+| `Molecules/` | Directory where downloaded `.cif` structures from RCSB PDB are stored |
+| `pixutils.c` / `render.c` | RasMol's 3D rendering engine with rounded cylinder end-caps |
 
 ---
 
-## 4. Kompilering og installasjon på ulike plattformer
+## 4. Building and Installation
 
-Programmet bruker kun **C (SDL2)** og **Python 3 (`tkinter`)**, og finner ressurser (`Languages/`, `Molecules/`, `rasmol.hlp`, `rasmol_help.py`) relativt til kjørbarfilen via `SDL_GetBasePath()`.
+This project relies solely on **C (SDL2)** and **Python 3 (`tkinter`)**, locating resources (`Languages/`, `Molecules/`, `rasmol.hlp`, `rasmol_help.py`) relative to the executable via `SDL_GetBasePath()`.
 
 ### A. Linux
 
-#### 1. Installer avhengigheter
+#### 1. Install Dependencies
 * **Arch Linux / Manjaro:**
   ```bash
   sudo pacman -S --needed base-devel sdl2 python tk
@@ -85,13 +85,13 @@ Programmet bruker kun **C (SDL2)** og **Python 3 (`tkinter`)**, og finner ressur
   sudo dnf install gcc make SDL2-devel python3 python3-tkinter
   ```
 
-#### 2. Kompiler og kjør lokalt
+#### 2. Compile and Run Locally
 ```bash
 make clean && make
 ./rasmol 4HHB.pdb
 ```
 
-#### 3. Valgfri global installasjon på Linux (`/usr/local`)
+#### 3. Optional System-Wide Installation (`/usr/local`)
 ```bash
 sudo install -Dm755 rasmol /usr/local/bin/rasmol
 sudo install -Dm755 rasmol_help.py /usr/local/bin/rasmol_help.py
@@ -104,26 +104,26 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 ### B. Windows (MSYS2 / MinGW-w64)
 
-1. Installer **MSYS2** fra `msys2.org` og åpne **MSYS2 UCRT64**-terminalen.
-2. Installer kompilator, SDL2 og Python med Tkinter:
+1. Install **MSYS2** from `msys2.org` and open the **MSYS2 UCRT64** terminal.
+2. Install the compiler, SDL2, and Python with Tkinter:
    ```bash
    pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-tk make
    ```
-3. Kompiler i prosjektmappen:
+3. Compile inside the project directory:
    ```bash
    make clean && make
    ```
-4. Kopier `rasmol.exe`, `rasmol_help.py`, `rasmol.hlp`, `SDL2.dll` (fra `/ucrt64/bin/SDL2.dll`) samt mappene `Languages/` og `Molecules/` til samme mappe. Programmet kan nå startes direkte ved dobbeltklikk på `rasmol.exe`.
+4. Copy `rasmol.exe`, `rasmol_help.py`, `rasmol.hlp`, `SDL2.dll` (from `/ucrt64/bin/SDL2.dll`), and the `Languages/` and `Molecules/` directories into the same folder. Launch by double-clicking `rasmol.exe`.
 
 ---
 
 ### C. macOS (Homebrew)
 
-1. Installer Homebrew og nødvendige pakker:
+1. Install Homebrew and required dependencies:
    ```bash
    brew install sdl2 python-tk
    ```
-2. Oppdater `Makefile` til å peke på Homebrews SDL2-sti (`$(sdl2-config --cflags)` og `$(sdl2-config --libs)`) og bygg:
+2. Update `Makefile` to point to Homebrew's SDL2 flags (`$(sdl2-config --cflags)` and `$(sdl2-config --libs)`) and compile:
    ```bash
    make clean && make
    ./rasmol 4HHB.pdb
@@ -131,9 +131,9 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 ---
 
-## 5. Hvordan legge til et nytt språk
+## 5. Adding a New Language
 
-1. Kopier `Languages/english.lang` til f.eks. `Languages/deutsch.lang`.
-2. Endre linje `0=` til navnet som skal vises i menyen (f.eks. `0=Deutsch`).
-3. Oversett teksten etter `=` på linjene `1` til `102` (bruk ASCII-tegn `a-z`, `A-Z`, `0-9` for tekster som vises i 3D-vinduet).
-4. Start RasMol på nytt – det nye språket dukker automatisk opp under **Språk / Language** i toppmenyen.
+1. Copy `Languages/english.lang` to e.g. `Languages/deutsch.lang`.
+2. Update line `0=` to the language name displayed in the menu (e.g., `0=Deutsch`).
+3. Translate the text after `=` on lines `1` through `102` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
+4. Restart RasMol—the new language will automatically appear under **Language** in the top menu bar.
