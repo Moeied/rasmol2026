@@ -6,6 +6,18 @@
 #ifdef _WIN32
 #ifndef strcasecmp
 #define strcasecmp _stricmp
+
+/* Funksjoner i sdl_reaction.c */
+extern int ReactionViewActive;
+extern double ReactPhase;
+extern double ReactZoom;
+extern double ReactRotX;
+extern double ReactRotY;
+extern int ReactPaused;
+int StartReactionFromEquation( const char *eq );
+void OpenReactionDialog(void);
+void DrawReactionSimulator(void);
+
 #endif
 #ifndef strncasecmp
 #define strncasecmp _strnicmp

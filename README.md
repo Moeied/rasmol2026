@@ -44,6 +44,16 @@ The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palet
 
 ---
 
+### F. 3D Chemical Reaction Simulator (`sdl_reaction.c`)
+* **Interactive 3-Phase Reaction Animation:** Launch via **Options → Chemical Reaction 3D...** (using a clickable Periodic Table builder or preset reactions) or directly from the bottom console using `react <equation>` (e.g., `react 2H + O -> H2O`, `react Na + Cl -> NaCl`, `react C + 4H -> CH4`).
+* **Covalent Sharing & Ionic Electron Transfer:** Automatically evaluates Pauling electronegativity differences ($\Delta\chi$) to animate either **ionic electron transfer** (with `+`/`-` ion charges) or **covalent figure-eight shared electron pairs**, culminating in **3D VSEPR molecular geometry** (linear $180^\circ$, bent $104.5^\circ$, trigonal planar $120^\circ$, pyramidal $107^\circ$, tetrahedral $109.5^\circ$).
+* **Important — Case-Sensitive Element Symbols:** Chemical formulas and equations are **strictly case-sensitive**. Always write standard IUPAC symbols with an uppercase first letter and lowercase second letter:
+  * **Valid:** `H`, `O`, `Na`, `Cl`, `Mg`, `Fe` (e.g., `react Na + Cl -> NaCl`, `react 2H + O -> H2O`)
+  * **Invalid:** `h`, `o`, `na`, `NA`, `cl`, `CL` (lowercase or all-caps symbols will not be recognized)
+* **Controls:** Drag with the left mouse button to rotate in 3D, scroll the mouse wheel to zoom, press **`Space`** to pause/resume, **`Ctrl+R`** (or **`F5`**) to restart the reaction, and **`Esc`** to return to the molecule viewport.
+
+---
+
 ## 3. Project Structure
 
 | File / Directory | Description |
@@ -135,5 +145,5 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 1. Copy `Languages/english.lang` to e.g. `Languages/deutsch.lang`.
 2. Update line `0=` to the language name displayed in the menu (e.g., `0=Deutsch`).
-3. Translate the text after `=` on lines `1` through `102` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
+3. Translate the text after `=` on lines `1` through `115` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
 4. Restart RasMol—the new language will automatically appear under **Language** in the top menu bar.

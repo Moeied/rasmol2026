@@ -2,6 +2,18 @@
 #include <string.h>
 #include <stdio.h>
 #include "sdl_gui.h"
+/* Funksjoner i sdl_reaction.c */
+extern int ReactionViewActive;
+extern double ReactPhase;
+extern double ReactZoom;
+extern double ReactRotX;
+extern double ReactRotY;
+extern int ReactPaused;
+int StartReactionFromEquation( const char *eq );
+void OpenReactionDialog(void);
+void DrawReactionSimulator(void);
+
+
 
 extern char DataFileName[];
 
@@ -236,6 +248,16 @@ void RunRasMolCmd( const char *cmd )
         TransferImage();
         return;
     }
+    if( !strcmp(cmd, "__REACTION_3D__") )
+    {   OpenReactionDialog();
+        return;
+    }
+    if( !strncasecmp(cmd, "react ", 6) )
+    {   AddHistory( cmd );
+        StartReactionFromEquation( cmd + 6 );
+        TransferImage();
+        return;
+    }
     if( !strcmp(cmd, "__FETCH_PDB__") )
     {   FetchAndLoadPDB();
         return;
@@ -440,7 +462,9 @@ void DrawUI()
 
     if( !FBuffer || XRange < 120 || YRange < 80 ) return;
 
-    if( NucleusViewActive )
+    if( ReactionViewActive )
+    {   DrawReactionSimulator();
+    } else if( NucleusViewActive )
     {   if( AnaglyphMode ) RenderInspectorAnaglyph( DrawNucleusInspector );
         else DrawNucleusInspector();
     } else if( AtomViewActive )

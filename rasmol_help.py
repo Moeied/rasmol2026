@@ -371,6 +371,111 @@ def run_fetch_pdb_dialog(lang):
         messagebox.showerror(tr(lang, 94, "Fetch PDB ID..."), f"{tr(lang, 97, 'Failed to download PDB ID')}: {clean}\n{exc}", parent=root)
         root.destroy()
 
+
+def run_reaction_builder(lang):
+    from tkinter import ttk
+    root = tk.Tk()
+    root.title(tr(lang, 104, "3D Chemical Reaction Simulator"))
+    root.geometry("680x440")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    selected = []
+    eq_var = tk.StringVar(value="2H + O -> H2O")
+
+    def sync_entry():
+        if not selected:
+            return
+        from collections import Counter
+        counts = Counter(selected)
+        parts = [f"{cnt if cnt > 1 else ''}{sym}" for sym, cnt in counts.items()]
+        eq_var.set(" + ".join(parts))
+
+    def add_atom(sym):
+        if len(selected) < 12:
+            selected.append(sym)
+            sync_entry()
+
+    def clear_atoms():
+        selected.clear()
+        eq_var.set("")
+
+    def submit():
+        val = eq_var.get().strip()
+        if val:
+            print(val)
+        root.destroy()
+
+    tk.Label(
+        root,
+        text=tr(lang, 105, "Enter chemical equation or pick atoms from Periodic Table:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 6), padx=16, anchor="w")
+
+    entry_frame = tk.Frame(root, bg="#0f172a")
+    entry_frame.pack(fill="x", padx=16, pady=4)
+
+    ent = tk.Entry(entry_frame, textvariable=eq_var, font=("Monospace", 13, "bold"),
+                   bg="#1e293b", fg="#38bdf8", insertbackground="#ffffff")
+    ent.pack(side="left", fill="x", expand=True, ipady=6)
+    ent.bind("<Return>", lambda e: submit())
+
+    tk.Button(entry_frame, text=tr(lang, 107, "Clear"), command=clear_atoms,
+              bg="#334155", fg="#f8fafc", padx=10).pack(side="left", padx=(8, 0), ipady=4)
+
+    # Ferdige reaksjonseksempler
+    preset_frame = tk.Frame(root, bg="#0f172a")
+    preset_frame.pack(fill="x", padx=16, pady=(8, 6))
+    tk.Label(preset_frame, text=tr(lang, 114, "Presets:"), bg="#0f172a", fg="#94a3b8").pack(side="left")
+
+    presets = [
+        ("H2O (Water)", "2H + O -> H2O"),
+        ("NaCl (Ionic)", "Na + Cl -> NaCl"),
+        ("CO2 (Linear)", "C + 2O -> CO2"),
+        ("NH3 (Ammonia)", "N + 3H -> NH3"),
+        ("CH4 (Methane)", "C + 4H -> CH4"),
+        ("HCl", "H + Cl -> HCl"),
+        ("MgO", "Mg + O -> MgO"),
+        ("O2", "2O -> O2"),
+    ]
+    for label, formula in presets:
+        tk.Button(
+            preset_frame, text=label,
+            command=lambda f=formula: (selected.clear(), eq_var.set(f)),
+            bg="#1e293b", fg="#e2e8f0", relief="flat", padx=6, pady=2
+        ).pack(side="left", padx=3)
+
+    # Klikkbart mini-periodesystem for a bygge reaksjoner fra bunnen av
+    tk.Label(root, text=tr(lang, 113, "Click elements to add atoms:"),
+             bg="#0f172a", fg="#94a3b8").pack(padx=16, pady=(8, 4), anchor="w")
+
+    grid_frame = tk.Frame(root, bg="#0f172a")
+    grid_frame.pack(padx=16, pady=4, fill="both", expand=True)
+
+    elems = [
+        ("H", 0, 0, "#3b82f6"), ("He", 0, 11, "#64748b"),
+        ("Li", 1, 0, "#8b5cf6"), ("Be", 1, 1, "#a855f7"), ("B", 1, 6, "#14b8a6"),
+        ("C", 1, 7, "#10b981"), ("N", 1, 8, "#2563eb"), ("O", 1, 9, "#ef4444"),
+        ("F", 1, 10, "#22c55e"), ("Ne", 1, 11, "#64748b"),
+        ("Na", 2, 0, "#8b5cf6"), ("Mg", 2, 1, "#a855f7"), ("Al", 2, 6, "#06b6d4"),
+        ("Si", 2, 7, "#14b8a6"), ("P", 2, 8, "#f97316"), ("S", 2, 9, "#eab308"),
+        ("Cl", 2, 10, "#22c55e"), ("K", 3, 0, "#8b5cf6"), ("Ca", 3, 1, "#a855f7"),
+        ("Fe", 3, 4, "#d97706"), ("Cu", 3, 5, "#d97706"), ("Zn", 3, 6, "#06b6d4"),
+        ("Br", 3, 10, "#b91c1c"), ("I", 4, 10, "#7e22ce"),
+    ]
+    for sym, r, c, col in elems:
+        tk.Button(
+            grid_frame, text=sym, width=4, bg=col, fg="#ffffff",
+            font=("Sans", 10, "bold"), command=lambda s=sym: add_atom(s)
+        ).grid(row=r, column=c, padx=2, pady=2)
+
+    tk.Button(
+        root, text=tr(lang, 106, "Start 3D Reaction"), command=submit,
+        bg="#0284c7", fg="#ffffff", font=("Sans", 12, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=14)
+
+    root.mainloop()
+
 if __name__ == "__main__":
     lang_file = "english.lang"
     if "--lang" in sys.argv:
@@ -386,6 +491,8 @@ if __name__ == "__main__":
         run_fetch_pdb_dialog(lang_dict)
     elif "--periodic-table" in sys.argv:
         run_periodic_table(lang_dict)
+    elif "--reaction-builder" in sys.argv:
+        run_reaction_builder(lang_dict)
     else:
         topics = parse_rasmol_hlp(find_help_file(), lang_dict)
         root = tk.Tk()

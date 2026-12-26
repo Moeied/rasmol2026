@@ -6,6 +6,18 @@
 
 #define GRAPHICS
 #include "sdl_gui.h"
+/* Funksjoner i sdl_reaction.c */
+extern int ReactionViewActive;
+extern double ReactPhase;
+extern double ReactZoom;
+extern double ReactRotX;
+extern double ReactRotY;
+extern int ReactPaused;
+int StartReactionFromEquation( const char *eq );
+void OpenReactionDialog(void);
+void DrawReactionSimulator(void);
+
+
 
 SDL_Window *GuiWindow;
 static SDL_Renderer *Renderer;
@@ -148,6 +160,8 @@ static void ProcessEvent( event )
         case(SDL_TEXTINPUT):
             if( !NucleusViewActive && !AtomViewActive && ShowConsole && !(SDL_GetModState() & KMOD_CTRL) )
             {   size_t len = strlen(CmdInput);
+                if( len == 0 && event->text.text[0] == ' ' )
+                    break;
                 if( len + strlen(event->text.text) < sizeof(CmdInput) - 1 )
                 {   strcat( CmdInput, event->text.text );
                     TransferImage();
@@ -156,6 +170,27 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_KEYDOWN):
+            if( ReactionViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ReactionViewActive = 0;
+                    ReDrawFlag |= RFTransX;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_F5 ||
+                    ((SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_r) ||
+                    (!ShowConsole && event->key.keysym.sym == SDLK_r) )
+                {   ReactPhase = 0.0;
+                    ReactPaused = 0;
+                    break;
+                }
+                if( (!ShowConsole || CmdInput[0] == '\0' || CmdInput[0] == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   CmdInput[0] = '\0';
+                    ReactPaused = !ReactPaused;
+                    TransferImage();
+                    break;
+                }
+            }
             if( event->key.keysym.sym == SDLK_ESCAPE && NucleusViewActive )
             {   NucleusViewActive = 0;
                 snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(72) );
@@ -231,6 +266,15 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
+            if( ReactionViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                ReactZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( ReactZoom < 0.35 ) ReactZoom = 0.35;
+                if( ReactZoom > 4.00 ) ReactZoom = 4.00;
+                TransferImage();
+                break;
+            }
             if( AtomViewActive && event->wheel.y != 0 )
             {   int wy = event->wheel.y;
                 if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
@@ -268,6 +312,14 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
+            if( ReactionViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   ReactRotY += (event->motion.x - PointX) * 0.012;
+                ReactRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
             if( AtomViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
             {   AtomRotY += (event->motion.x - PointX) * 0.012;
                 AtomRotX += (event->motion.y - PointY) * 0.012;
@@ -276,7 +328,7 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
-            if( !AtomViewActive && event->motion.state && ActiveMenu == -1 )
+            if( !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
                 if( !IsClose(event->motion.x,InitX) || !IsClose(event->motion.y,InitY) )
                 {   int dx = event->motion.x - PointX;
                     if( (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) && dx != 0 )
@@ -289,7 +341,7 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_MOUSEBUTTONUP):
-            if( NucleusViewActive )
+            if( ReactionViewActive || NucleusViewActive )
                 break;
             if( AtomViewActive )
             {   int dx = event->button.x - LastNucCX;
@@ -376,14 +428,17 @@ int FetchEvent( wait )
         return( 0 );
     }
 
-    if( NucleusViewActive || AtomViewActive )
+    if( ReactionViewActive || NucleusViewActive || AtomViewActive )
     {   if( SDL_WaitEventTimeout(&event, 16) )
             ProcessEvent( &event );
         while( SDL_PollEvent(&event) )
             ProcessEvent( &event );
 
-        if( NucleusViewActive || AtomViewActive )
-        {   AtomPhase += 0.04;
+        if( ReactionViewActive || NucleusViewActive || AtomViewActive )
+        {   if( ReactionViewActive && !ReactPaused )
+                ReactPhase += 0.035;
+            else
+                AtomPhase += 0.04;
             TransferImage();
             return( 0 );
         }
@@ -502,7 +557,7 @@ static void Smooth3DCanvas(void)
     int botY = ShowConsole ? (YRange - CMD_H) : YRange;
     int x, y;
 
-    if( !FBuffer || NucleusViewActive || AtomViewActive ) return;
+    if( !FBuffer || ReactionViewActive || NucleusViewActive || AtomViewActive ) return;
     if( XRange < 64 || (botY - topY) < 64 ) return;
 
     for( y = topY + 1; y < botY - 1; y++ )
@@ -548,7 +603,7 @@ void TransferImage()
         (texW!=XRange) || (texH!=YRange) )
         return;
 
-    if( AnaglyphMode && !NucleusViewActive && !AtomViewActive )
+    if( AnaglyphMode && !ReactionViewActive && !NucleusViewActive && !AtomViewActive )
         RenderMoleculeAnaglyph();
     Smooth3DCanvas();
     DrawUI();

@@ -102,3 +102,16 @@
 100=Measurement cleared
 101=Shift+click atoms for distance/angle
 102=Fetch PDB
+103=Chemical Reaction 3D...
+104=3D Chemical Reaction Simulator
+105=Enter chemical equation or pick atoms from Periodic Table:
+106=Start 3D Reaction
+107=Clear Reactants
+108=Phase 1: Atoms approaching
+109=Phase 2: Covalent electron sharing
+110=Phase 2: Ionic electron transfer
+111=Phase 3: Stable 3D molecule (VSEPR)
+112=Space: Pause/Resume | Ctrl+R / F5: Restart | Esc: Back
+113=Selected atoms:
+114=Preset reactions:
+115=Unknown element in equation

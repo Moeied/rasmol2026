@@ -102,3 +102,16 @@
 100=Maling nullstilt
 101=Shift+klikk atomer for avstand/vinkel
 102=Hent PDB
+103=Kjemisk reaksjon 3D...
+104=3D Kjemisk Reaksjonssimulator
+105=Skriv inn kjemisk ligning eller velg atomer fra Periodesystemet:
+106=Start 3D-reaksjon
+107=Nullstill reaktanter
+108=Fase 1: Atomer naermer seg
+109=Fase 2: Kovalent elektronparbinding
+110=Fase 2: Ionisk elektronoverforing
+111=Fase 3: Stabilt 3D-molekyl (VSEPR)
+112=Space: Pause/Start | Ctrl+R / F5: Omstart | Esc: Tilbake
+113=Valgte atomer:
+114=Ferdige eksempler:
+115=Ukjent grunnstoff i ligning
