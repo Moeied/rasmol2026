@@ -1,0 +1,101 @@
+name: Build RasMol 2026 (Linux & Windows)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install SDL2 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libsdl2-dev
+
+      - name: Compile RasMol for Linux
+        run: |
+          make clean
+          make CFLAGS="-O2 $(sdl2-config --cflags)" LIBS="-lm $(sdl2-config --libs)"
+
+      - name: Package Linux release archive
+        run: |
+          mkdir -p dist/RasMol-2026-Linux-x86_64/Molecules
+          cp rasmol rasmol_help.py rasmol.hlp 4HHB.pdb README.md dist/RasMol-2026-Linux-x86_64/
+          cp -r Languages dist/RasMol-2026-Linux-x86_64/
+          chmod +x dist/RasMol-2026-Linux-x86_64/rasmol dist/RasMol-2026-Linux-x86_64/rasmol_help.py
+          tar -czvf RasMol-2026-Linux-x86_64.tar.gz -C dist RasMol-2026-Linux-x86_64
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RasMol-2026-Linux-x86_64
+          path: RasMol-2026-Linux-x86_64.tar.gz
+
+  build-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 UCRT64 & SDL2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            make
+
+      - name: Compile RasMol for Windows
+        run: |
+          make clean
+          make CC=gcc CFLAGS="-O2 -DSDL_MAIN_HANDLED $(sdl2-config --cflags)" LIBS="-lm $(sdl2-config --libs)"
+
+      - name: Package Windows release archive
+        run: |
+          mkdir -p dist/RasMol-2026-Windows-x64/Molecules
+          cp rasmol.exe rasmol_help.py rasmol.hlp 4HHB.pdb README.md dist/RasMol-2026-Windows-x64/
+          cp -r Languages dist/RasMol-2026-Windows-x64/
+          cp /ucrt64/bin/SDL2.dll dist/RasMol-2026-Windows-x64/
+          cp -f /ucrt64/bin/libwinpthread-1.dll /ucrt64/bin/libgcc_s_seh-1.dll dist/RasMol-2026-Windows-x64/ 2>/dev/null || true
+          python3 -c "import shutil; shutil.make_archive('RasMol-2026-Windows-x64', 'zip', 'dist', 'RasMol-2026-Windows-x64')"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RasMol-2026-Windows-x64
+          path: RasMol-2026-Windows-x64.zip
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [ build-linux, build-windows ]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/RasMol-2026-Linux-x86_64/RasMol-2026-Linux-x86_64.tar.gz
+            artifacts/RasMol-2026-Windows-x64/RasMol-2026-Windows-x64.zip
+          generate_release_notes: true
