@@ -3,6 +3,22 @@
 #define SDL_GUI_H
 
 #include <SDL.h>
+#ifdef _WIN32
+#ifndef strcasecmp
+#define strcasecmp _stricmp
+#endif
+#ifndef strncasecmp
+#define strncasecmp _strnicmp
+#endif
+#ifndef popen
+#define popen _popen
+#endif
+#ifndef pclose
+#define pclose _pclose
+#endif
+#endif
+
+
 #include "rasmol.h"
 #include "graphics.h"
 #include "command.h"

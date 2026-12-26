@@ -60,11 +60,12 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-SDL2
             make
+            zip
 
       - name: Compile RasMol for Windows
         run: |
           make clean
-          make CC=gcc CFLAGS="-O2 -DSDL_MAIN_HANDLED $(sdl2-config --cflags)" LIBS="-lm $(sdl2-config --libs)"
+          make CC=gcc CFLAGS="-O2 -DSDL_MAIN_HANDLED $(sdl2-config --cflags)" LIBS="-lm -lmingw32 $(sdl2-config --libs)"
 
       - name: Package Windows release archive
         run: |
@@ -73,7 +74,7 @@ jobs:
           cp -r Languages dist/RasMol-2026-Windows-x64/
           cp /ucrt64/bin/SDL2.dll dist/RasMol-2026-Windows-x64/
           cp -f /ucrt64/bin/libwinpthread-1.dll /ucrt64/bin/libgcc_s_seh-1.dll dist/RasMol-2026-Windows-x64/ 2>/dev/null || true
-          python3 -c "import shutil; shutil.make_archive('RasMol-2026-Windows-x64', 'zip', 'dist', 'RasMol-2026-Windows-x64')"
+          cd dist && zip -r ../RasMol-2026-Windows-x64.zip RasMol-2026-Windows-x64
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
