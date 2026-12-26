@@ -41,7 +41,7 @@ void DrawReactionSimulator(void);
 #define MENU_H           28
 #define CMD_H            36
 #define HIST_MAX         32
-#define MAX_LANG_STRINGS 128
+#define MAX_LANG_STRINGS 256
 #define MAX_LANG_FILES   16
 #define NUM_MENUS        7
 #define ELEM_TABLE_LEN   119

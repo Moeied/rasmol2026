@@ -20,7 +20,7 @@ SRCS = rasmol.c molecule.c infile.c transfor.c command.c abstree.c \
        render.c repres.c sdlwin.c pixutils.c outfile.c script.c
 
 OBJS = rasmol.o molecule.o infile.o transfor.o command.o abstree.o \
-       render.o repres.o sdlwin.o sdl_lang.o sdl_ui.o sdl_atom3d.o sdl_anaglyph.o sdl_cif.o sdl_fetch.o sdl_measure.o sdl_reaction.o pixutils.o outfile.o script.o
+       render.o repres.o sdlwin.o sdl_lang.o sdl_ui.o sdl_atom3d.o sdl_anaglyph.o sdl_cif.o sdl_fetch.o sdl_measure.o sdl_reaction.o sdl_enzyme.o pixutils.o outfile.o script.o
 
 
 rasmol:		$(OBJS)
@@ -103,3 +103,6 @@ sdl_measure.o: sdl_measure.c sdl_gui.h
 
 sdl_reaction.o: sdl_reaction.c sdl_gui.h
 	$(CC) $(CFLAGS) -c sdl_reaction.c
+
+sdl_enzyme.o: sdl_enzyme.c sdl_gui.h
+	$(CC) $(CFLAGS) -c sdl_enzyme.c

@@ -476,6 +476,50 @@ def run_reaction_builder(lang):
 
     root.mainloop()
 
+
+def run_enzyme_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 117, "3D Enzyme Catalysis Simulator"))
+    root.geometry("540x360")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="current")
+
+    tk.Label(
+        root,
+        text=tr(lang, 118, "Choose an enzyme model or use loaded PDB/CIF enzyme:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        (tr(lang, 125, "Use loaded PDB/CIF enzyme (auto active site)"), "current"),
+        (tr(lang, 126, "Sucrase (Hydrolysis: disaccharide + H2O)"), "sucrase"),
+        (tr(lang, 127, "Carbonic Anhydrase (Zn2+: CO2 + H2O -> HCO3-)"), "carbonic"),
+        (tr(lang, 128, "Catalase (Fe-heme: 2 H2O2 -> 2 H2O + O2)"), "catalase"),
+        ("Synthase (Condensation: A + B -> A-B + H2O)", "synthase"),
+        (tr(lang, 124, "Competitive Inhibitor blocking active site"), "inhibitor"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=4)
+
+    def submit():
+        print(choice_var.get())
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 119, "Start 3D Enzyme Simulation"), command=submit,
+        bg="#d97706", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=16)
+
+    root.mainloop()
+
 if __name__ == "__main__":
     lang_file = "english.lang"
     if "--lang" in sys.argv:
@@ -493,6 +537,8 @@ if __name__ == "__main__":
         run_periodic_table(lang_dict)
     elif "--reaction-builder" in sys.argv:
         run_reaction_builder(lang_dict)
+    elif "--enzyme-builder" in sys.argv:
+        run_enzyme_builder(lang_dict)
     else:
         topics = parse_rasmol_hlp(find_help_file(), lang_dict)
         root = tk.Tk()

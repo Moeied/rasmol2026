@@ -2,6 +2,18 @@
 #include <string.h>
 #include <stdio.h>
 #include "sdl_gui.h"
+/* Funksjoner i sdl_enzyme.c */
+extern int EnzymeViewActive;
+extern double EnzymePhase;
+extern double EnzymeZoom;
+extern double EnzymeRotX;
+extern double EnzymeRotY;
+extern int EnzymePaused;
+int StartEnzymeSimulation( const char *arg );
+void OpenEnzymeDialog(void);
+void DrawEnzymeSimulator(void);
+
+
 /* Funksjoner i sdl_reaction.c */
 extern int ReactionViewActive;
 extern double ReactPhase;
@@ -248,13 +260,29 @@ void RunRasMolCmd( const char *cmd )
         TransferImage();
         return;
     }
+    if( !strcmp(cmd, "__ENZYME_3D__") )
+    {   OpenEnzymeDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "enzyme") )
+    {   AddHistory( cmd );
+        StartEnzymeSimulation( "current" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "enzyme ", 7) )
+    {   AddHistory( cmd );
+        StartEnzymeSimulation( cmd + 7 );
+        TransferImage();
+        return;
+    }
     if( !strcmp(cmd, "__REACTION_3D__") )
     {   OpenReactionDialog();
         return;
     }
     if( !strncasecmp(cmd, "react ", 6) )
     {   AddHistory( cmd );
-        StartReactionFromEquation( cmd + 6 );
+        EnzymeViewActive = 0; StartReactionFromEquation( cmd + 6 );
         TransferImage();
         return;
     }
@@ -462,7 +490,9 @@ void DrawUI()
 
     if( !FBuffer || XRange < 120 || YRange < 80 ) return;
 
-    if( ReactionViewActive )
+    if( EnzymeViewActive )
+    {   DrawEnzymeSimulator();
+    } else if( ReactionViewActive )
     {   DrawReactionSimulator();
     } else if( NucleusViewActive )
     {   if( AnaglyphMode ) RenderInspectorAnaglyph( DrawNucleusInspector );

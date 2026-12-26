@@ -42,9 +42,10 @@ MenuCategory Menus[NUM_MENUS] = {
         { "Temperature", "color temperature" },
         { "Shapely",     "color shapely" }
     }},
-    { "Options", 252, 82, 12, {
+    { "Options", 252, 82, 13, {
         { "Periodic Table...", "__PERIODIC_TABLE__" },
         { "Reaction 3D...",    "__REACTION_3D__" },
+        { "Enzyme 3D...",      "__ENZYME_3D__" },
         { "Molecule Info",     "__TOGGLE_MOLINFO__" },
         { "Anaglyph 3D",       "__TOGGLE_ANAGLYPH__" },
         { "Reset View",        "reset" },
@@ -118,16 +119,17 @@ void RebuildMenuLabels(void)
     Menus[3].title = TR(21);
     Menus[3].items[0].label = TR(22);
     Menus[3].items[1].label = TR(103);
-    Menus[3].items[2].label = TR(23);
-    Menus[3].items[3].label = TR(91);
-    Menus[3].items[4].label = TR(24);
-    Menus[3].items[5].label = TR(25);
-    Menus[3].items[6].label = TR(26);
-    Menus[3].items[7].label = TR(27);
-    Menus[3].items[8].label = TR(28);
-    Menus[3].items[9].label = TR(29);
-    Menus[3].items[10].label = TR(30);
-    Menus[3].items[11].label = TR(31);
+    Menus[3].items[2].label = TR(116);
+    Menus[3].items[3].label = TR(23);
+    Menus[3].items[4].label = TR(91);
+    Menus[3].items[5].label = TR(24);
+    Menus[3].items[6].label = TR(25);
+    Menus[3].items[7].label = TR(26);
+    Menus[3].items[8].label = TR(27);
+    Menus[3].items[9].label = TR(28);
+    Menus[3].items[10].label = TR(29);
+    Menus[3].items[11].label = TR(30);
+    Menus[3].items[12].label = TR(31);
 
     Menus[4].title = TR(32);
     Menus[4].items[0].label = TR(33);

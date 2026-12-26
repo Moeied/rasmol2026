@@ -54,6 +54,14 @@ The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palet
 
 ---
 
+### G. 3D Enzyme Catalysis Simulator (`sdl_enzyme.c`)
+* **4-Phase Catalytic Cycle Animation:** Launch via **Options → Enzyme Catalysis 3D...** or from the bottom console using `enzyme <model>` (e.g., `enzyme current`, `enzyme sucrase`, `enzyme carbonic`, `enzyme catalase`, `enzyme synthase`, `enzyme inhibitor`).
+* **Automatic PDB / mmCIF Active-Site Detection (`enzyme current`):** Analyzes any loaded `.pdb` or `.cif` enzyme structure (such as `1HEW` or `1CA2`), automatically locates the catalytic pocket from bound ligands/cofactors (`HETATM`) or catalytic residues (`His`, `Asp`, `Glu`, `Ser`, `Cys`), and animates substrate binding, **induced fit**, transition-state conversion, and product release.
+* **Built-In Enzyme Architectures:** Includes distinct 3D enzyme models for **Sucrase** (bilobed hydrolase), **Carbonic Anhydrase** ($	ext{Zn}^{2+}$ funnel metalloenzyme), **Catalase** (4-lobed tetramer with Heme-$	ext{Fe}^{3+}$), **Synthase** (articulated pincer condensation), and **Competitive Inhibitor** (showing active-site blocking and electrostatic substrate repulsion).
+* **Atomic & Electronic Detail + Color Legend:** Displays substrates, $	ext{H}_2	ext{O}$, inhibitors, catalytic side chains, and products with atomic nuclei (protons & neutrons), valence electron shells, and figure-eight shared catalytic electron pairs, accompanied by a localized color legend in the bottom-right corner and the active enzyme name in the bottom-left corner.
+
+---
+
 ## 3. Project Structure
 
 | File / Directory | Description |
@@ -145,5 +153,5 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 1. Copy `Languages/english.lang` to e.g. `Languages/deutsch.lang`.
 2. Update line `0=` to the language name displayed in the menu (e.g., `0=Deutsch`).
-3. Translate the text after `=` on lines `1` through `115` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
+3. Translate the text after `=` on lines `1` through `133` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
 4. Restart RasMol—the new language will automatically appear under **Language** in the top menu bar.
