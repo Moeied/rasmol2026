@@ -1,0 +1,576 @@
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include "sdl_gui.h"
+
+extern char DataFileName[];
+
+int ActiveMenu = -1;
+int ShowConsole = 1;
+int ShowMolInfo = 1;
+int AutoRotate = 1;
+int AutoDir = 1;
+char CmdInput[256] = "";
+char CmdStatus[256] = "Skriv kommando + Enter";
+char CmdHistory[HIST_MAX][256];
+int HistCount = 0;
+int HistPos = 0;
+
+#define IsClose(u,v) (((u)>=(v)-1) && ((u)<=(v)+1))
+
+static void AddHistory( const char *cmd )
+{
+    int i;
+    if( !cmd || !*cmd ) return;
+    if( HistCount > 0 && !strcmp(CmdHistory[HistCount - 1], cmd) )
+    {   HistPos = HistCount;
+        return;
+    }
+    if( HistCount < HIST_MAX )
+    {   strncpy( CmdHistory[HistCount], cmd, 255 );
+        CmdHistory[HistCount][255] = '\0';
+        HistCount++;
+    } else
+    {   for( i = 1; i < HIST_MAX; i++ )
+            strcpy( CmdHistory[i - 1], CmdHistory[i] );
+        strncpy( CmdHistory[HIST_MAX - 1], cmd, 255 );
+        CmdHistory[HIST_MAX - 1][255] = '\0';
+    }
+    HistPos = HistCount;
+}
+
+void GetHelpScriptPath( char *out, size_t outSize )
+{
+    char *base = SDL_GetBasePath();
+    if( base )
+    {   snprintf( out, outSize, "%srasmol_help.py", base );
+        SDL_free( base );
+    } else
+    {   snprintf( out, outSize, "rasmol_help.py" );
+    }
+}
+
+static void OpenPDBDialog()
+{
+    FILE *fp = NULL;
+    char path[512] = "";
+    char loadCmd[540];
+    char scriptPath[600];
+    char pyCmd[700];
+
+    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
+#ifdef _WIN32
+    snprintf( pyCmd, sizeof(pyCmd), "python \"%s\" --open-pdb", scriptPath );
+#else
+    snprintf( pyCmd, sizeof(pyCmd), "python3 \"%s\" --open-pdb", scriptPath );
+#endif
+
+    fp = popen( pyCmd, "r" );
+    if( fp )
+    {   if( fgets(path, sizeof(path), fp) )
+        {   size_t len = strlen(path);
+            while( len > 0 && (path[len - 1] == '\n' || path[len - 1] == '\r') )
+                path[--len] = '\0';
+        }
+        pclose( fp );
+    }
+
+    if( GuiWindow )
+        SDL_RaiseWindow( GuiWindow );
+
+    if( path[0] != '\0' )
+    {   strncpy( CurLine, "zap", MAXLINELEN - 1 );
+        CurLine[MAXLINELEN - 1] = '\0';
+        ExecuteCommand();
+
+        size_t plen = strlen(path);
+        if( plen > 4 && !strcasecmp(path + plen - 4, ".cif") )
+            snprintf( loadCmd, sizeof(loadCmd), "load cif \"%s\"", path );
+        else
+            snprintf( loadCmd, sizeof(loadCmd), "load \"%s\"", path );
+        AddHistory( loadCmd );
+        strncpy( CurLine, loadCmd, MAXLINELEN - 1 );
+        CurLine[MAXLINELEN - 1] = '\0';
+        ExecuteCommand();
+        snprintf( CmdStatus, sizeof(CmdStatus), "OK: %s", path );
+    }
+}
+
+static void ShowHelpDialog(void)
+{
+    char scriptPath[600];
+    char pyCmd[700];
+
+    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
+#ifdef _WIN32
+    snprintf( pyCmd, sizeof(pyCmd), "start \"\" pythonw \"%s\"", scriptPath );
+#else
+    snprintf( pyCmd, sizeof(pyCmd), "python3 \"%s\" >/dev/null 2>&1 &", scriptPath );
+#endif
+    system( pyCmd );
+}
+
+static void ShowAboutDialog(void)
+{
+    SDL_ShowSimpleMessageBox(
+        SDL_MESSAGEBOX_INFORMATION,
+        "Om RasMol 2.6",
+        "RasMol Molecular Renderer v2.6b2\n"
+        "Opprinnelig utviklet av Roger Sayle (August 1995)\n\n"
+        "Kryssplattform SDL2-utgave med innebygd toppmeny,\n"
+        "kommandolinje, historikk, periodesystem og 3D-atomvisning.",
+        GuiWindow
+    );
+}
+
+#include <time.h>
+
+static void SavePNGSnapshot(void)
+{
+    int topY = MENU_H;
+    int botY = ShowConsole ? (YRange - CMD_H) : YRange;
+    int w = XRange;
+    int h = botY - topY;
+    char ppmTmp[64] = "/tmp/rasmol_snap.ppm";
+    char outDir[384];
+    char outName[512];
+    char cmd[1024];
+    const char *home = getenv("HOME");
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    FILE *fp;
+    int x, y;
+
+    if( !FBuffer || w <= 0 || h <= 0 ) return;
+
+#ifdef _WIN32
+    if( !home ) home = getenv("USERPROFILE");
+    snprintf( outDir, sizeof(outDir), "%s\\Pictures\\rasmol", home ? home : "." );
+    snprintf( cmd, sizeof(cmd), "mkdir \"%s\" >nul 2>&1", outDir );
+#else
+    snprintf( outDir, sizeof(outDir), "%s/Bilder/rasmol", home ? home : "." );
+    snprintf( cmd, sizeof(cmd), "mkdir -p \"%s\"", outDir );
+#endif
+    system( cmd );
+
+    snprintf( outName, sizeof(outName), "%s/rasmol_%04d%02d%02d_%02d%02d%02d.png",
+              outDir, t->tm_year + 1900, t->tm_mon + 1, t->tm_mday,
+              t->tm_hour, t->tm_min, t->tm_sec );
+
+    fp = fopen( ppmTmp, "wb" );
+    if( !fp ) return;
+    fprintf( fp, "P6\n%d %d\n255\n", w, h );
+    for( y = topY; y < botY; y++ )
+    {   Pixel *row = FBuffer + (Long)y * XRange;
+        for( x = 0; x < w; x++ )
+        {   Pixel p = row[x];
+            unsigned char rgb[3];
+            rgb[0] = (p >> 16) & 0xFF;
+            rgb[1] = (p >> 8)  & 0xFF;
+            rgb[2] =  p        & 0xFF;
+            fwrite( rgb, 1, 3, fp );
+        }
+    }
+    fclose( fp );
+
+    snprintf( cmd, sizeof(cmd),
+              "python3 -c \"import tkinter as tk; r=tk.Tk(); r.withdraw(); "
+              "img=tk.PhotoImage(file='%s'); img.write('%s', format='png'); r.destroy()\" "
+              "2>/dev/null || magick '%s' '%s' 2>/dev/null || ffmpeg -y -i '%s' '%s' >/dev/null 2>&1",
+              ppmTmp, outName, ppmTmp, outName, ppmTmp, outName );
+    system( cmd );
+    remove( ppmTmp );
+
+    snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(90), outName );
+}
+
+static void ExecSingleCmd( const char *c )
+{
+    strncpy( CurLine, c, MAXLINELEN - 1 );
+    CurLine[MAXLINELEN - 1] = '\0';
+    ExecuteCommand();
+}
+
+static void ResetDisplayLayers(void)
+{
+    ExecSingleCmd( "select all" );
+    ExecSingleCmd( "wireframe off" );
+    ExecSingleCmd( "spacefill off" );
+    ExecSingleCmd( "backbone off" );
+    ExecSingleCmd( "ribbons off" );
+    ExecSingleCmd( "cartoons off" );
+}
+
+void RunRasMolCmd( const char *cmd )
+{
+    if( !cmd || !*cmd ) return;
+
+    if( !strncasecmp(cmd, "load ", 5) )
+    {   const char *p = cmd + 5;
+        char path[512];
+        int k = 0;
+        while( *p == ' ' || *p == '"' ) p++;
+        while( *p && *p != '"' && k < 511 ) path[k++] = *p++;
+        path[k] = '\0';
+        size_t plen = strlen( path );
+        if( plen > 4 && !strcasecmp(path + plen - 4, ".cif") )
+        {   AddHistory( cmd );
+            if( LoadCIFFile(path) )
+                snprintf( CmdStatus, sizeof(CmdStatus), "CIF: %s", path );
+            else
+                snprintf( CmdStatus, sizeof(CmdStatus), "Feil ved lesing av CIF: %s", path );
+            TransferImage();
+            return;
+        }
+    }
+    if( !strncmp(cmd, "__DISP_", 7) )
+    {   ResetDisplayLayers();
+        if( !strcmp(cmd, "__DISP_WIRE__") )          ExecSingleCmd( "wireframe on" );
+        else if( !strcmp(cmd, "__DISP_ATOMS__") )    ExecSingleCmd( "spacefill 65" );
+        else if( !strcmp(cmd, "__DISP_BACKBONE__") ) ExecSingleCmd( "backbone 100" );
+        else if( !strcmp(cmd, "__DISP_STICKS__") )   ExecSingleCmd( "wireframe 40" );
+        else if( !strcmp(cmd, "__DISP_SPACE__") )    ExecSingleCmd( "spacefill" );
+        else if( !strcmp(cmd, "__DISP_RIBBONS__") )  ExecSingleCmd( "ribbons" );
+        else if( !strcmp(cmd, "__DISP_CARTOONS__") ) ExecSingleCmd( "cartoons" );
+        ReDrawFlag |= RFRefresh;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__FETCH_PDB__") )
+    {   FetchAndLoadPDB();
+        return;
+    }
+    if( !strcmp(cmd, "__SAVE_PNG__") )
+    {   TransferImage();
+        SavePNGSnapshot();
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__TOGGLE_ANAGLYPH__") )
+    {   ToggleAnaglyphMode();
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__TOGGLE_MOLINFO__") )
+    {   ShowMolInfo = !ShowMolInfo;
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strncmp(cmd, "__LANG_", 7) )
+    {   int li = atoi( cmd + 7 );
+        if( li >= 0 && li < NumLangFiles )
+        {   CurrentLangIdx = li;
+            LoadLanguageFile( LangFileNames[li] );
+            ReDrawFlag |= RFTransX;
+            TransferImage();
+        }
+        return;
+    }
+    if( !strcmp(cmd, "__PERIODIC_TABLE__") )
+    {   OpenPeriodicTableDialog();
+        return;
+    }
+    if( !strcmp(cmd, "__SHOW_HELP__") )
+    {   ShowHelpDialog();
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__SHOW_ABOUT__") )
+    {   ShowAboutDialog();
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__OPEN_PDB__") )
+    {   OpenPDBDialog();
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__TOGGLE_ROT__") || !strcmp(cmd, "spin") )
+    {   AutoRotate = !AutoRotate;
+        snprintf( CmdStatus, sizeof(CmdStatus), "%s (%s)",
+                  AutoRotate ? TR(50) : TR(51), AutoDir > 0 ? TR(52) : TR(53) );
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__ROT_RIGHT__") || !strcmp(cmd, "spin right") )
+    {   AutoDir = 1; AutoRotate = 1;
+        snprintf( CmdStatus, sizeof(CmdStatus), "%s (%s)", TR(50), TR(52) );
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__ROT_LEFT__") || !strcmp(cmd, "spin left") )
+    {   AutoDir = -1; AutoRotate = 1;
+        snprintf( CmdStatus, sizeof(CmdStatus), "%s (%s)", TR(50), TR(53) );
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__TOGGLE_CMD__") )
+    {   ShowConsole = !ShowConsole;
+        if( ShowConsole ) SDL_StartTextInput();
+        else SDL_StopTextInput();
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__CLEAR_CMD__") )
+    {   CmdInput[0] = '\0';
+        CmdStatus[0] = '\0';
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return;
+    }
+
+    AddHistory( cmd );
+    strncpy( CurLine, cmd, MAXLINELEN - 1 );
+    CurLine[MAXLINELEN - 1] = '\0';
+    if( ExecuteCommand() )
+        RasMolExit();
+    snprintf( CmdStatus, sizeof(CmdStatus), "OK: %s", cmd );
+}
+
+
+void FillRectBuffer( int x, int y, int w, int h, Pixel col )
+{
+    int ix, iy;
+    int x2 = x + w;
+    int y2 = y + h;
+
+    if( x < 0 ) x = 0;
+    if( y < 0 ) y = 0;
+    if( x2 > XRange ) x2 = XRange;
+    if( y2 > YRange ) y2 = YRange;
+
+    for( iy = y; iy < y2; iy++ )
+    {   Pixel *row = FBuffer + (Long)iy * XRange;
+        short *drow = (View.dbuf && iy < View.ymax && View.yskip > 0)
+                      ? (View.dbuf + (Long)iy * View.yskip) : NULL;
+        for( ix = x; ix < x2; ix++ )
+        {   row[ix] = col;
+            if( drow && ix < View.xmax ) drow[ix] = -32000;
+        }
+    }
+}
+
+void DrawBoldText( int x, int y, const char *text, int col )
+{
+    DisplayString( x, y, 32000, (char*)text, col );
+    DisplayString( x + 1, y, 32000, (char*)text, col );
+}
+
+static void DrawMoleculeInfoPanel(void)
+{
+    int areaTop = MENU_H;
+    int areaBot = ShowConsole ? (YRange - CMD_H) : YRange;
+    int boxW = 258;
+    int boxH = 224;
+    int boxX = XRange - boxW - 16;
+    int topY = areaTop + (areaBot - areaTop - boxH) / 2;
+    int botY = areaBot - 10;
+    int oldFont = FontSize;
+    int nChains = 0, nGroups = 0;
+    Long nAtoms = 0, nBonds = 0;
+    Chain __far *chain;
+    Group __far *group;
+    Atom __far *aptr;
+    Bond __far *bptr;
+    char buf[128], shortName[36];
+
+    if( !ShowMolInfo || !Database || (botY - topY) < boxH + 10 || XRange < 460 )
+        return;
+
+    for( chain = Database->clist; chain; chain = chain->cnext )
+    {   nChains++;
+        for( group = chain->glist; group; group = group->gnext )
+        {   nGroups++;
+            for( aptr = group->alist; aptr; aptr = aptr->anext )
+                nAtoms++;
+        }
+    }
+    for( bptr = Database->blist; bptr; bptr = bptr->bnext )
+        nBonds++;
+
+    FillRectBuffer( boxX, topY, boxW, boxH, 0x001B222E );
+    FillRectBuffer( boxX, topY, boxW, 1, 0x005E81AC );
+    FillRectBuffer( boxX, topY + boxH - 1, boxW, 1, 0x005E81AC );
+    FillRectBuffer( boxX, topY, 1, boxH, 0x005E81AC );
+    FillRectBuffer( boxX + boxW - 1, topY, 1, boxH, 0x005E81AC );
+
+    SetFontSize( 11 );
+    DrawBoldText( boxX + 10, topY + 22, TR(39), 4 );
+
+    SetFontSize( 9 );
+    strncpy( shortName, DataFileName[0] ? DataFileName : "-", 24 );
+    shortName[24] = '\0';
+    snprintf( buf, sizeof(buf), "%s: %s", TR(40), shortName );
+    DrawBoldText( boxX + 10, topY + 48, buf, 4 );
+
+    snprintf( buf, sizeof(buf), "%s: %d", TR(43), nChains );
+    DrawBoldText( boxX + 10, topY + 76, buf, 4 );
+
+    snprintf( buf, sizeof(buf), "%s: %d", TR(44), nGroups );
+    DrawBoldText( boxX + 10, topY + 98, buf, 4 );
+
+    snprintf( buf, sizeof(buf), "%s: %ld", TR(45), (long)nAtoms );
+    DrawBoldText( boxX + 10, topY + 120, buf, 4 );
+
+    snprintf( buf, sizeof(buf), "%s: %ld", TR(46), (long)nBonds );
+    DrawBoldText( boxX + 10, topY + 142, buf, 4 );
+
+    DrawBoldText( boxX + 10, topY + 188, TR(47), 4 );
+
+    SetFontSize( oldFont );
+}
+
+void DrawUI()
+{
+    int i, j;
+    int oldFont = FontSize;
+    Pixel bgBar    = 0x002B303A;
+    Pixel bgDrop   = 0x00383E4A;
+    Pixel bgActive = 0x004C566A;
+    Pixel border   = 0x006C7A96;
+
+    if( !FBuffer || XRange < 120 || YRange < 80 ) return;
+
+    if( NucleusViewActive )
+    {   if( AnaglyphMode ) RenderInspectorAnaglyph( DrawNucleusInspector );
+        else DrawNucleusInspector();
+    } else if( AtomViewActive )
+    {   if( AnaglyphMode ) RenderInspectorAnaglyph( DrawAtomInspector );
+        else DrawAtomInspector();
+    }
+    else
+    {   DrawMeasurementsOverlay();
+        DrawMoleculeInfoPanel();
+    }
+
+    /* 1. Top Menu Bar */
+    SetFontSize( 11 );
+    FillRectBuffer( 0, 0, XRange, MENU_H, bgBar );
+    FillRectBuffer( 0, MENU_H - 1, XRange, 1, border );
+
+    for( i = 0; i < NUM_MENUS; i++ )
+    {   if( ActiveMenu == i )
+            FillRectBuffer( Menus[i].x - 2, 1, Menus[i].w, MENU_H - 2, bgActive );
+        DrawBoldText( Menus[i].x + 6, 20, Menus[i].title, 4 );
+    }
+
+    /* 2. Active Dropdown */
+    if( ActiveMenu >= 0 && ActiveMenu < NUM_MENUS )
+    {   MenuCategory *m = &Menus[ActiveMenu];
+        int dropW = 180;
+        int itemH = 24;
+        int dropH, dropX;
+
+        for( j = 0; j < m->count; j++ )
+        {   int lw = (int)strlen( m->items[j].label ) * 10 + 24;
+            if( lw > dropW ) dropW = lw;
+        }
+        dropH = m->count * itemH + 6;
+        dropX = m->x - 2;
+        if( dropX + dropW > XRange - 4 ) dropX = XRange - dropW - 4;
+        if( dropX < 2 ) dropX = 2;
+
+        FillRectBuffer( dropX, MENU_H, dropW, dropH, bgDrop );
+        FillRectBuffer( dropX, MENU_H, dropW, 1, border );
+        FillRectBuffer( dropX, MENU_H + dropH - 1, dropW, 1, border );
+        FillRectBuffer( dropX, MENU_H, 1, dropH, border );
+        FillRectBuffer( dropX + dropW - 1, MENU_H, 1, dropH, border );
+
+        for( j = 0; j < m->count; j++ )
+        {   int iy = MENU_H + 3 + j * itemH;
+            DrawBoldText( dropX + 10, iy + 18, m->items[j].label, 4 );
+        }
+    }
+
+    /* 3. Bottom Command Console */
+    if( ShowConsole )
+    {   char line[300];
+        int topY = YRange - CMD_H;
+        SetFontSize( 13 );
+        FillRectBuffer( 0, topY, XRange, CMD_H, bgBar );
+        FillRectBuffer( 0, topY, XRange, 1, border );
+
+        if( CmdInput[0] != '\0' )
+            snprintf( line, sizeof(line), "RasMol> %s_", CmdInput );
+        else
+            snprintf( line, sizeof(line), "RasMol> _   (%s)", CmdStatus );
+
+        DrawBoldText( 10, YRange - 10, line, 4 );
+    }
+
+    SetFontSize( oldFont );
+}
+
+int HandleUIClick( int mx, int my )
+{
+    int i;
+
+    if( ActiveMenu >= 0 && ActiveMenu < NUM_MENUS )
+    {   MenuCategory *m = &Menus[ActiveMenu];
+        int j, dropW = 180;
+        int itemH = 24;
+        int dropH, dropX;
+
+        for( j = 0; j < m->count; j++ )
+        {   int lw = (int)strlen( m->items[j].label ) * 10 + 24;
+            if( lw > dropW ) dropW = lw;
+        }
+        dropH = m->count * itemH + 6;
+        dropX = m->x - 2;
+        if( dropX + dropW > XRange - 4 ) dropX = XRange - dropW - 4;
+        if( dropX < 2 ) dropX = 2;
+
+        if( mx >= dropX && mx < dropX + dropW &&
+            my >= MENU_H && my < MENU_H + dropH )
+        {   int idx = (my - (MENU_H + 3)) / itemH;
+            ActiveMenu = -1;
+            if( idx >= 0 && idx < m->count )
+                RunRasMolCmd( m->items[idx].cmd );
+            ReDrawFlag |= RFTransX;
+            TransferImage();
+            return 1;
+        }
+    }
+
+    if( my < MENU_H )
+    {   for( i = 0; i < NUM_MENUS; i++ )
+        {   if( mx >= Menus[i].x - 2 && mx < Menus[i].x - 2 + Menus[i].w )
+            {   ActiveMenu = (ActiveMenu == i) ? -1 : i;
+                ReDrawFlag |= RFTransX;
+                TransferImage();
+                return 1;
+            }
+        }
+        ActiveMenu = -1;
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return 1;
+    }
+
+    if( ShowConsole && my >= YRange - CMD_H )
+    {   ActiveMenu = -1;
+        ReDrawFlag |= RFTransX;
+        SDL_StartTextInput();
+        TransferImage();
+        return 1;
+    }
+
+    if( ActiveMenu != -1 )
+    {   ActiveMenu = -1;
+        ReDrawFlag |= RFTransX;
+        TransferImage();
+        return 1;
+    }
+
+    return 0;
+}
+

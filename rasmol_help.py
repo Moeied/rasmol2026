@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+import os
+import sys
+import tkinter as tk
+from tkinter import ttk, filedialog
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+def load_lang_dict(lang_filename):
+    strings = {}
+    if not lang_filename:
+        return strings
+    candidates = [
+        os.path.join(BASE_DIR, "Languages", lang_filename),
+        os.path.join(os.getcwd(), "Languages", lang_filename),
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                for raw in f:
+                    line = raw.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k.isdigit():
+                        strings[int(k)] = v
+            break
+    return strings
+
+def tr(lang, idx, fallback):
+    return lang.get(idx, fallback)
+
+def build_quick_guide(lang):
+    header = tr(lang, 78, "Quick Guide (SDL2)").upper()
+    lines = [
+        header,
+        "=" * len(header),
+        "",
+        f"  * {tr(lang, 81, 'Left mouse button + drag: Rotate molecule')}",
+        f"  * {tr(lang, 82, 'Right/middle button + drag: Pan molecule')}",
+        f"  * {tr(lang, 83, 'Mouse wheel up / down: Zoom in and out')}",
+        f"  * {tr(lang, 84, 'Click on molecule: Pause / resume auto-rotation')}",
+        "",
+        f"  * {tr(lang, 85, 'Type directly on keyboard: Enter RasMol commands')}",
+        f"  * {tr(lang, 86, 'Up / Down arrows: Browse command history')}",
+        f"  * {tr(lang, 87, 'Tab: Hide / show bottom command console')}",
+        f"  * {tr(lang, 88, 'Ctrl + O: Open PDB / molecular file')}",
+        f"  * {tr(lang, 89, 'Esc: Close menu or return from atom / nucleus view')}",
+    ]
+    return "\n".join(lines)
+
+def find_help_file():
+    candidates = [
+        os.path.join(BASE_DIR, "rasmol.hlp"),
+        os.path.join(BASE_DIR, "doc", "rasmol.hlp"),
+        os.path.join(os.getcwd(), "rasmol.hlp"),
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    return None
+
+def parse_rasmol_hlp(filepath, lang):
+    topics = [(tr(lang, 78, "Quick Guide (SDL2)"), build_quick_guide(lang))]
+    if not filepath:
+        return topics
+
+    with open(filepath, "r", encoding="latin-1", errors="replace") as f:
+        lines = f.readlines()
+
+    current_titles = []
+    current_body = []
+
+    def flush():
+        if current_titles:
+            body_text = "".join(current_body).strip()
+            if not body_text:
+                body_text = "(...)"
+            topics.append((" / ".join(current_titles), body_text))
+
+    for raw in lines:
+        line = raw.rstrip("\r\n")
+        if line.startswith("?"):
+            topic_name = line[1:].strip()
+            if not topic_name:
+                continue
+            if current_body and any(l.strip() for l in current_body):
+                flush()
+                current_titles = [topic_name]
+                current_body = []
+            else:
+                current_titles.append(topic_name)
+        else:
+            if current_titles:
+                current_body.append(raw)
+
+    flush()
+    return topics
+
+def run_file_dialog(lang):
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    path = filedialog.askopenfilename(
+        parent=root,
+        title=tr(lang, 2, "Open PDB..."),
+        initialdir=os.getcwd(),
+        filetypes=[
+            ("Molecular files", "*.pdb *.ent *.cif *.mol *.xyz *.mol2"),
+            ("PDB files", "*.pdb *.ent"),
+            ("All files", "*.*"),
+        ],
+    )
+    root.destroy()
+    if path:
+        print(path)
+
+class RasMolHelpApp:
+    def __init__(self, root, topics, lang):
+        self.root = root
+        self.topics = topics
+        self.filtered = []
+
+        self.root.title(tr(lang, 75, "RasMol 2.6 - Help and Documentation"))
+        self.root.geometry("920x620")
+        self.root.attributes("-topmost", True)
+        self.root.after(200, lambda: self.root.attributes("-topmost", False))
+
+        style = ttk.Style()
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
+
+        paned = ttk.PanedWindow(root, orient=tk.HORIZONTAL)
+        paned.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
+
+        left_frame = ttk.Frame(paned, width=280)
+        paned.add(left_frame, weight=0)
+
+        self.search_var = tk.StringVar()
+        self.search_var.trace_add("write", lambda *_: self.update_list())
+
+        search_box = ttk.Entry(left_frame, textvariable=self.search_var)
+        search_box.pack(fill=tk.X, pady=(0, 6))
+        search_box.focus_set()
+
+        list_frame = ttk.Frame(left_frame)
+        list_frame.pack(fill=tk.BOTH, expand=True)
+
+        self.listbox = tk.Listbox(
+            list_frame,
+            activestyle="none",
+            selectmode=tk.SINGLE,
+            font=("Sans", 10),
+            bd=1,
+            relief=tk.SOLID,
+        )
+        list_scroll = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, command=self.listbox.yview)
+        self.listbox.configure(yscrollcommand=list_scroll.set)
+
+        self.listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        list_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.listbox.bind("<<ListboxSelect>>", self.on_select)
+
+        right_frame = ttk.Frame(paned)
+        paned.add(right_frame, weight=1)
+
+        self.header_var = tk.StringVar(value=tr(lang, 77, "Select a topic on the left"))
+        header_lbl = ttk.Label(right_frame, textvariable=self.header_var, font=("Sans", 13, "bold"))
+        header_lbl.pack(anchor=tk.W, pady=(0, 6))
+
+        text_frame = ttk.Frame(right_frame)
+        text_frame.pack(fill=tk.BOTH, expand=True)
+
+        self.text = tk.Text(
+            text_frame,
+            wrap=tk.WORD,
+            font=("Courier", 10),
+            padx=12,
+            pady=10,
+            bd=1,
+            relief=tk.SOLID,
+            state=tk.DISABLED,
+        )
+        text_scroll = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=self.text.yview)
+        self.text.configure(yscrollcommand=text_scroll.set)
+
+        self.text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        text_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+
+        self.update_list()
+
+    def update_list(self):
+        q = self.search_var.get().lower().strip()
+        self.listbox.delete(0, tk.END)
+        self.filtered = []
+
+        for title, body in self.topics:
+            if not q or q in title.lower() or q in body.lower():
+                self.filtered.append((title, body))
+                self.listbox.insert(tk.END, " " + title)
+
+        if self.filtered:
+            self.listbox.selection_set(0)
+            self.show_topic(0)
+
+    def on_select(self, _event):
+        sel = self.listbox.curselection()
+        if sel:
+            self.show_topic(sel[0])
+
+    def show_topic(self, index):
+        title, body = self.filtered[index]
+        self.header_var.set(title)
+        self.text.configure(state=tk.NORMAL)
+        self.text.delete("1.0", tk.END)
+        self.text.insert("1.0", body)
+        self.text.configure(state=tk.DISABLED)
+
+ELEMENTS_118 = [
+    (1,"H","Hydrogen",1,1,"nonmetal"),(2,"He","Helium",1,18,"noble"),
+    (3,"Li","Litium",2,1,"alkali"),(4,"Be","Beryllium",2,2,"alkaline"),
+    (5,"B","Bor",2,13,"metalloid"),(6,"C","Karbon",2,14,"nonmetal"),
+    (7,"N","Nitrogen",2,15,"nonmetal"),(8,"O","Oksygen",2,16,"nonmetal"),
+    (9,"F","Fluor",2,17,"halogen"),(10,"Ne","Neon",2,18,"noble"),
+    (11,"Na","Natrium",3,1,"alkali"),(12,"Mg","Magnesium",3,2,"alkaline"),
+    (13,"Al","Aluminium",3,13,"post"),(14,"Si","Silisium",3,14,"metalloid"),
+    (15,"P","Fosfor",3,15,"nonmetal"),(16,"S","Svovel",3,16,"nonmetal"),
+    (17,"Cl","Klor",3,17,"halogen"),(18,"Ar","Argon",3,18,"noble"),
+    (19,"K","Kalium",4,1,"alkali"),(20,"Ca","Kalsium",4,2,"alkaline"),
+    (21,"Sc","Scandium",4,3,"trans"),(22,"Ti","Titan",4,4,"trans"),
+    (23,"V","Vanadium",4,5,"trans"),(24,"Cr","Krom",4,6,"trans"),
+    (25,"Mn","Mangan",4,7,"trans"),(26,"Fe","Jern",4,8,"trans"),
+    (27,"Co","Kobolt",4,9,"trans"),(28,"Ni","Nikkel",4,10,"trans"),
+    (29,"Cu","Kobber",4,11,"trans"),(30,"Zn","Sink",4,12,"trans"),
+    (31,"Ga","Gallium",4,13,"post"),(32,"Ge","Germanium",4,14,"metalloid"),
+    (33,"As","Arsen",4,15,"metalloid"),(34,"Se","Selen",4,16,"nonmetal"),
+    (35,"Br","Brom",4,17,"halogen"),(36,"Kr","Krypton",4,18,"noble"),
+    (37,"Rb","Rubidium",5,1,"alkali"),(38,"Sr","Strontium",5,2,"alkaline"),
+    (39,"Y","Yttrium",5,3,"trans"),(40,"Zr","Zirkonium",5,4,"trans"),
+    (41,"Nb","Niob",5,5,"trans"),(42,"Mo","Molybden",5,6,"trans"),
+    (43,"Tc","Technetium",5,7,"trans"),(44,"Ru","Ruthenium",5,8,"trans"),
+    (45,"Rh","Rhodium",5,9,"trans"),(46,"Pd","Palladium",5,10,"trans"),
+    (47,"Ag","Solv",5,11,"trans"),(48,"Cd","Kadmium",5,12,"trans"),
+    (49,"In","Indium",5,13,"post"),(50,"Sn","Tinn",5,14,"post"),
+    (51,"Sb","Antimon",5,15,"metalloid"),(52,"Te","Tellur",5,16,"metalloid"),
+    (53,"I","Jod",5,17,"halogen"),(54,"Xe","Xenon",5,18,"noble"),
+    (55,"Cs","Cesium",6,1,"alkali"),(56,"Ba","Barium",6,2,"alkaline"),
+    (57,"La","Lantan",9,4,"lanth"),(58,"Ce","Cerium",9,5,"lanth"),
+    (59,"Pr","Praseodym",9,6,"lanth"),(60,"Nd","Neodym",9,7,"lanth"),
+    (61,"Pm","Promethium",9,8,"lanth"),(62,"Sm","Samarium",9,9,"lanth"),
+    (63,"Eu","Europium",9,10,"lanth"),(64,"Gd","Gadolinium",9,11,"lanth"),
+    (65,"Tb","Terbium",9,12,"lanth"),(66,"Dy","Dysprosium",9,13,"lanth"),
+    (67,"Ho","Holmium",9,14,"lanth"),(68,"Er","Erbium",9,15,"lanth"),
+    (69,"Tm","Thulium",9,16,"lanth"),(70,"Yb","Ytterbium",9,17,"lanth"),
+    (71,"Lu","Lutetium",9,18,"lanth"),
+    (72,"Hf","Hafnium",6,4,"trans"),(73,"Ta","Tantal",6,5,"trans"),
+    (74,"W","Wolfram",6,6,"trans"),(75,"Re","Rhenium",6,7,"trans"),
+    (76,"Os","Osmium",6,8,"trans"),(77,"Ir","Iridium",6,9,"trans"),
+    (78,"Pt","Platina",6,10,"trans"),(79,"Au","Gull",6,11,"trans"),
+    (80,"Hg","Kvikksolv",6,12,"trans"),(81,"Tl","Thallium",6,13,"post"),
+    (82,"Pb","Bly",6,14,"post"),(83,"Bi","Vismut",6,15,"post"),
+    (84,"Po","Polonium",6,16,"metalloid"),(85,"At","Astat",6,17,"halogen"),
+    (86,"Rn","Radon",6,18,"noble"),
+    (87,"Fr","Francium",7,1,"alkali"),(88,"Ra","Radium",7,2,"alkaline"),
+    (89,"Ac","Actinium",10,4,"actin"),(90,"Th","Thorium",10,5,"actin"),
+    (91,"Pa","Protactinium",10,6,"actin"),(92,"U","Uran",10,7,"actin"),
+    (93,"Np","Neptunium",10,8,"actin"),(94,"Pu","Plutonium",10,9,"actin"),
+    (95,"Am","Americium",10,10,"actin"),(96,"Cm","Curium",10,11,"actin"),
+    (97,"Bk","Berkelium",10,12,"actin"),(98,"Cf","Californium",10,13,"actin"),
+    (99,"Es","Einsteinium",10,14,"actin"),(100,"Fm","Fermium",10,15,"actin"),
+    (101,"Md","Mendelevium",10,16,"actin"),(102,"No","Nobelium",10,17,"actin"),
+    (103,"Lr","Lawrencium",10,18,"actin"),
+    (104,"Rf","Rutherfordium",7,4,"trans"),(105,"Db","Dubnium",7,5,"trans"),
+    (106,"Sg","Seaborgium",7,6,"trans"),(107,"Bh","Bohrium",7,7,"trans"),
+    (108,"Hs","Hassium",7,8,"trans"),(109,"Mt","Meitnerium",7,9,"trans"),
+    (110,"Ds","Darmstadtium",7,10,"trans"),(111,"Rg","Roentgenium",7,11,"trans"),
+    (112,"Cn","Copernicium",7,12,"trans"),(113,"Nh","Nihonium",7,13,"post"),
+    (114,"Fl","Flerovium",7,14,"post"),(115,"Mc","Moscovium",7,15,"post"),
+    (116,"Lv","Livermorium",7,16,"post"),(117,"Ts","Tenness",7,17,"halogen"),
+    (118,"Og","Oganesson",7,18,"noble"),
+]
+
+CAT_COLORS = {
+    "alkali": "#f87171", "alkaline": "#fb923c", "trans": "#facc15",
+    "post": "#4ade80", "metalloid": "#2dd4bf", "nonmetal": "#60a5fa",
+    "halogen": "#818cf8", "noble": "#c084fc", "lanth": "#f472b6", "actin": "#fb7185"
+}
+
+def run_periodic_table(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 79, "Periodic Table - Select element for 3D view"))
+    root.configure(bg="#141820")
+    root.attributes("-topmost", True)
+
+    selected_z = [0]
+    prompt = tr(lang, 80, "Click an element to open 3D atom and 3D nucleus view")
+    info_var = tk.StringVar(value=prompt)
+
+    top_lbl = tk.Label(root, textvariable=info_var, bg="#141820", fg="#e2e8f0", font=("Sans", 11, "bold"))
+    top_lbl.pack(pady=(10, 6))
+
+    grid = tk.Frame(root, bg="#141820")
+    grid.pack(padx=10, pady=(0, 10))
+
+    def choose(z):
+        selected_z[0] = z
+        root.destroy()
+
+    for z, sym, name, r, c, cat in ELEMENTS_118:
+        btn = tk.Button(
+            grid,
+            text=f"{z}\n{sym}",
+            width=4,
+            height=2,
+            bg=CAT_COLORS.get(cat, "#94a3b8"),
+            fg="#0f172a",
+            activebackground="#ffffff",
+            font=("Sans", 8, "bold"),
+            relief=tk.RAISED,
+            bd=1,
+            command=lambda zz=z: choose(zz),
+        )
+        btn.grid(row=r, column=c, padx=1, pady=1)
+        btn.bind("<Enter>", lambda _e, zz=z, ss=sym, nn=name: info_var.set(f"Z = {zz}: {nn} ({ss})"))
+
+    tk.Label(grid, text="57-71", bg="#141820", fg="#94a3b8", font=("Sans", 8)).grid(row=6, column=3)
+    tk.Label(grid, text="89-103", bg="#141820", fg="#94a3b8", font=("Sans", 8)).grid(row=7, column=3)
+    tk.Label(grid, text="", bg="#141820").grid(row=8, column=1)
+
+    root.mainloop()
+    if selected_z[0] > 0:
+        print(selected_z[0])
+
+
+def run_fetch_pdb_dialog(lang):
+    import urllib.request
+    from tkinter import simpledialog, messagebox
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    pdb_id = simpledialog.askstring(
+        tr(lang, 94, "Fetch PDB ID..."),
+        tr(lang, 95, "Enter 4-character PDB ID (e.g. 4HHB, 4V5D, 1DWN):"),
+        parent=root,
+    )
+    if not pdb_id:
+        root.destroy()
+        return
+
+    clean = "".join(ch for ch in pdb_id.strip().upper() if ch.isalnum())[:8]
+    if len(clean) < 4:
+        root.destroy()
+        return
+
+    mol_dir = os.path.join(BASE_DIR, "Molecules")
+    os.makedirs(mol_dir, exist_ok=True)
+    out_file = os.path.join(mol_dir, f"{clean}.cif")
+
+    s = chr(47)
+    url = "https:" + s + s + "files.rcsb.org" + s + "download" + s + f"{clean}.cif"
+
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "RasMol-SDL2/2.6"})
+        with urllib.request.urlopen(req, timeout=30) as resp, open(out_file, "wb") as out:
+            out.write(resp.read())
+        root.destroy()
+        print(f"Molecules/{clean}.cif")
+    except Exception as exc:
+        if os.path.exists(out_file):
+            os.remove(out_file)
+        messagebox.showerror(tr(lang, 94, "Fetch PDB ID..."), f"{tr(lang, 97, 'Failed to download PDB ID')}: {clean}\n{exc}", parent=root)
+        root.destroy()
+
+if __name__ == "__main__":
+    lang_file = "english.lang"
+    if "--lang" in sys.argv:
+        idx = sys.argv.index("--lang")
+        if idx + 1 < len(sys.argv):
+            lang_file = sys.argv[idx + 1]
+
+    lang_dict = load_lang_dict(lang_file)
+
+    if "--open-pdb" in sys.argv:
+        run_file_dialog(lang_dict)
+    elif "--fetch-pdb" in sys.argv:
+        run_fetch_pdb_dialog(lang_dict)
+    elif "--periodic-table" in sys.argv:
+        run_periodic_table(lang_dict)
+    else:
+        topics = parse_rasmol_hlp(find_help_file(), lang_dict)
+        root = tk.Tk()
+        RasMolHelpApp(root, topics, lang_dict)
+        root.mainloop()

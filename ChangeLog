@@ -1,0 +1,528 @@
+[05/10/26]	molecule.h infile.c
+		The mmCIF reader's _entry.id handling only ever expected the
+		classic 4-character Brookhaven code ("4HHB"): InfoIdentCode
+		was a 6-byte buffer (5 chars + terminator) and the parser in
+		ProcessCIFScalarItem() explicitly capped the copy at 5. The
+		PDB has since moved to 12-character "extended" identifiers
+		for entries once 4-letter codes run out ("pdb_00004hhb" -
+		"pdb_" + a 4-digit extension slot, currently always "0000",
+		+ the classic 4-char code), and both forms now appear in the
+		wild depending on when an entry was deposited/re-exported.
+		Widened InfoIdentCode to MAXIDENTCODE (13: 12 chars + NUL,
+		new #define in molecule.h) and removed the hardcoded "<5"
+		bound in the _entry.id parser so it copies whatever length
+		_entry.id actually is, up to that limit, rather than assuming
+		4. Deliberately did not rename "Brookhaven Code" anywhere
+		(molecule.c's summary printout, script.c's dumped-state
+		output) - old-fashioned, but it's RasMol's own long-standing
+		label and the PDB's old name, not a technical term tied to
+		the 4-character format. Left the two genuinely format-bound
+		truncations alone: ExtractString(4,...) reading the classic
+		fixed-column PDB HEADER record (cols 63-66 are hard-defined
+		as 4 characters by that file format, nothing to widen) and
+		the %.4s in SavePDBMolecule's HEADER writer (same reasoning,
+		output side - PDB format has no 12-character ID field to
+		write into, same class of hard format limit as the existing
+		single-character chain-ID-on-PDB-output constraint already
+		documented in README.md).
+		Verified on pdb/pdb_00004hhb.cif (haemoglobin, 12 chains,
+		4384 atoms): "Brookhaven Code ..... pdb_00004hhb" now
+		displays in full, previously would have silently truncated
+		to "pdb_0". Classic 4-character codes (1mbn.cif -> "1MBN",
+		4v5d.cif -> "4V5D") unaffected. Full regression suite (1mbn,
+		7dns, 1bmf, 7ahl, 3cro, 4v5d) re-run byte-identical.
+
+[05/10/26]	script.c
+		"Dump current state" turns out to already exist in RasMol
+		2.6b2: "write script <file>" (also "write rasmol <file>" or
+		"save script <file>") already serialises the entire live
+		session - loaded molecule, view (rotation/zoom/slab), per-
+		atom colours and selection, every representation (cartoon/
+		ribbons/backbone/dots/labels/monitors), H-bond/SS-bond
+		display - to a replayable .rsc script. It just wasn't
+		mentioned in this fork's README, so this was unknown.
+		Found and fixed a real bug in it while verifying this against
+		this fork's main feature: WriteScriptFile()'s DataFileFormat
+		switch (used to generate the dumped script's "load" line) was
+		missing FormatCIF entirely, predating the mmCIF reader this
+		fork added - it fell through to the "default: pdb" case, so
+		"write script" on any CIF-loaded molecule emitted
+		"load pdb \"foo.cif\"" instead of "load cif \"foo.cif\"",
+		silently misparsing the mmCIF text as fixed-column PDB on
+		replay - the exact flattened/garbage-coordinate failure mode
+		already fixed for the normal load path, reintroduced here.
+		Confirmed concretely on pdb/1mbn.cif: replaying the old buggy
+		"load pdb" line on this file produces 136 phantom chains and
+		wrong bond counts (784 vs. the correct 1292) from the same
+		1216 atoms. Added the missing FormatCIF case (and FormatNMRPDB,
+		same gap, lower-stakes since it just loses the NMR-multi-model
+		flag rather than misparsing). Verified fixed: dumped script
+		now emits "load cif ...", replays cleanly, no errors. Full
+		regression suite (1mbn, 7dns, 1bmf, 7ahl, 3cro) re-run byte-
+		identical to pre-change output.
+
+[05/10/26]	(repo cleanup, no source changes)
+		Removed dead weight from the tree:
+		 - cexio.c: never built (CEXIOLIB is permanently commented
+		   out in rasmol.h, and the file isn't in Makefile's SRCS at
+		   all), fully unwired dead code.
+		 - Makefile.in: byte-identical to Makefile except its first
+		   comment line - not a real autoconf template (no @CC@-
+		   style substitution vars) and there's no configure script
+		   in the repo to consume it, so INSTALL's documented
+		   "cp Makefile.in Makefile" workflow was already stale.
+		 - log.txt (root, empty) and pdb/log.txt (2-line stray debug
+		   output from a GUI fetch), both leftover test-run noise.
+		 - Dead platform source and its build files, none of which
+		   this fork's Makefile has built since the SDL2 port:
+		   rasmac.c, raswin.c, x11win.c, mswin31.c, applemac.c,
+		   bitmaps.h (only ever included by x11win.c), and the
+		   mac/, mswin/, vms/ directories plus Makefile.nt,
+		   Makefile.pc and Imakefile. This is a deliberate scope
+		   narrowing (this fork targets SDL2/Linux/macOS only, not a
+		   historical-preservation project for every original 2.6b2
+		   target platform) - left INSTALL untouched since README.md
+		   already frames it as "original build notes" preserved
+		   verbatim, and it still accurately documents how upstream
+		   2.6b2 built on those platforms even though this fork no
+		   longer carries their source.
+		 - pdb/ (local large-structure test fixtures used for this
+		   session's H-bond/cartoon performance work: 8j07.cif,
+		   7bho.cif, 4v5d.cif, 7ahl.cif, etc, ~429MB) is kept on disk
+		   for continued regression testing but was never meant to be
+		   pushed; added "/pdb/" to .gitignore (replacing the stale
+		   "log.txt" entry, since that file no longer exists) so it
+		   can't be committed by accident.
+		Verified doc/rasmol.hlp == root rasmol.hlp are an intentional
+		duplicate, not redundant: command.c's InitHelpFile() does
+		fopen("rasmol.hlp") relative to cwd first, so the root copy
+		is what "help" actually finds at runtime; both were kept.
+		Rebuilt clean (zero warnings) and smoke-tested (data/1crn.pdb
+		loads, parses PDB HELIX/SHEET records, exits normally) after
+		all removals. Trackable repo size (excluding pdb/, .o files,
+		the rasmol binary, and .claude/) dropped to 3.2M.
+
+[04/10/26]	transfor.c
+		Fixed SetRibbonStatus() (backs cartoon/ribbons/strands/trace
+		on AND off) calling DetermineStructure(False,False)
+		unconditionally, including on the *disable* path, even though
+		the disable branch only ever reads/writes DrawKnotFlag and
+		never looks at group->struc. On a large structure in "scoped"
+		mode (> HBondScopeThreshold atoms) this meant every single
+		"cartoon off" was paying for a full H-bond/helix/strand/turn
+		recompute it had no use for, since scoped mode cannot cache
+		across calls (selection can change on every call, so it
+		always redoes the work - see the two entries below). Fixed by
+		only calling DetermineStructure() on the enable path. Verified
+		on 8J07 (1546 chains, 3.1M atoms, scoped mode): "cartoon on"/
+		"cartoon off"/"cartoon on" now shows "Please wait..." and
+		recomputes only on the two enables, not the disable in
+		between, with both enables still producing identical results
+		(265,415 H-Bonds/16,360 Helices/15,472 Strands/37,757 Turns).
+		Full regression suite (1mbn, 7dns, 1bmf, 7ahl, 3cro, 4v5d)
+		re-run byte-identical to pre-change output.
+
+[04/10/26]	command.c
+		Fixed the "structure" command silently doing nothing on
+		files whose secondary structure was already assigned (either
+		by a prior cartoon/ribbons render, or by the PDB's own
+		HELIX/SHEET records at load time). The lazy-recompute gate
+		added for cartoon/ribbons et al (skip recalculating if
+		InfoHelixCount is already set) was accidentally also guarding
+		the StructureTok handler, which in the original 1995 code
+		always force-recomputed unconditionally - "structure" is an
+		explicit user request to (re)run DSSP-style assignment, not a
+		rendering path that can tolerate a stale cache. Fixed by
+		resetting InfoHelixCount = -1 immediately before the
+		DetermineStructure() calls in this one handler, leaving the
+		lazy-cache behaviour untouched everywhere else. Found while
+		testing the nucleic-acid overflow fix below on data/3cro.pdb,
+		whose own PDB HELIX records pre-populate InfoHelixCount before
+		any script command runs - "structure true" now correctly
+		recomputes (130 H-Bonds, 0 Helices, 0 Strands, 22 Turns; the 0
+		Helices is DSSP-style geometric recomputation legitimately
+		disagreeing with the PDB author's annotation, not a bug).
+
+[04/10/26]	molecule.c
+		Fixed the same Long (32-bit) distance-squared overflow bug
+		documented below for CalcProteinHBonds() in CalcNucleicHBonds()
+		as well. Unlike the protein path, nucleic acid base-pair search
+		was already cross-chain by design (Watson-Crick pairing is
+		inherently between separate strands), so this half of the bug
+		was independently reachable on any sufficiently large multi-
+		chain nucleic acid structure, with no dependence on the inter-
+		chain protein work above. Same fix pattern: reject on the raw
+		per-axis difference against the fixed 5-Angstrom cutoff (1250
+		internal units) before squaring. Verified by A/B comparison on
+		4V5D (Thermus thermophilus 70S ribosome, 165 chains, 294,474
+		atoms): pre-fix 12,122 H-Bonds vs. post-fix 6,941 (-5,181 bogus
+		cross-structure base pairs eliminated); Helices/Strands/Turns
+		identical (331/663/1357) in both, as expected since those come
+		from the protein-only pipeline stages and are untouched by this
+		bug. Full regression suite (1mbn, 7dns, 1bmf, 7ahl, 3cro, 4v5d)
+		re-run clean after this fix plus the command.c fix above.
+
+[04/10/26]	molecule.h molecule.c
+		Enabled inter-chain hydrogen bond detection in
+		CalcProteinHBonds(), previously hard-restricted to "only
+		within a single chain" (chn2 forced equal to chn1, with a
+		cross-chain loop literally commented out in the original
+		source) - almost certainly an original 1995 performance
+		simplification, not a deliberate scientific choice: hydrogen
+		bonding is a purely spatial phenomenon with no dependence on
+		sequence/chain identity, and FindBetaSheets()'s TestLadder()
+		already searched across chains for a ladder partner, just
+		with no cross-chain H-bond data to ever find given the
+		restriction above. Restructured so CalcHydrogenBonds() builds
+		one shared spatial grid across every chain being processed
+		(rather than CalcProteinHBonds rebuilding a same-chain-only
+		grid per call), and the donor/acceptor search no longer
+		filters by chain; "offset" (used only for same-chain geometry
+		classification - helix/turn pitch) is forced to 0 for any
+		cross-chain pair, matching what the original's dead cross-
+		chain code already did. FindAlphaHelix/FindTurnStructure are
+		unaffected (they only ever walk within one chain regardless
+		of what's in the H-bond list), so this only changes beta-
+		sheet (strand) detection and the raw H-bond count/display.
+		Found and fixed a serious bug surfaced while validating this
+		on 8J07 (the 1546-chain, 3.1M-atom, ~960-Angstrom-spanning
+		structure from two sessions ago): the CA-CA distance pre-
+		filter computes dx*dx+dy*dy+dz*dz in Long (32-bit); for two
+		atoms more than ~185 Angstroms apart along a single axis, the
+		squared difference overflows and silently wraps to a small
+		number, which can slip under the MaxHDist cutoff entirely -
+		registering a bogus "hydrogen bond" between atoms that are
+		actually hundreds of Angstroms apart. This was always latent
+		but unreachable with the single-chain restriction (no one
+		protein chain spans 185 Angstroms); opening the search to
+		1546 chains across a 960-Angstrom structure hit it on
+		essentially every donor, observed first as Helices and
+		Strands both collapsing to exactly 0 on 8J07 (real same-chain
+		helical/ladder bonds getting bumped out of the kept-best-2-by-
+		energy slots by these bogus "nearby" cross-structure matches)
+		and independently as visibly absurd, enormously long "H-bond"
+		lines rendered across the whole structure. Fixed by rejecting
+		on the raw per-axis difference against the cutoff *before*
+		squaring (HGridCellSize is exactly sqrt(MaxHDist), so this is
+		an exact pre-filter, not an approximation) - cheap, and
+		cannot overflow regardless of structure size. Re-verified on
+		8J07 post-fix: 265,415 H-Bonds / 16,360 Helices / 15,472
+		Strands / 37,757 Turns (vs. 266,148/16,375/15,438/37,902 same-
+		chain-only - small, plausible shifts, not the pre-fix
+		755,374/0/0/36,366 collapse), in 24.7s total.
+		Validated on a second, independent, biologically meaningful
+		structure: 7AHL (alpha-hemolysin), whose heptameric
+		transmembrane pore is a textbook example of a beta-barrel
+		formed from strands contributed by seven separate chains -
+		exactly the case same-chain-restricted detection cannot
+		represent. A/B comparison on 7AHL: 193 Strands same-chain-only
+		vs 206 with inter-chain enabled (+13, all in the pore-forming
+		barrel), Helices unchanged at 26 in both (confirming
+		FindAlphaHelix's same-chain-only walk is correctly unaffected
+		either way). Small single/few-chain files (1mbn, 7dns, 1bmf)
+		remain byte-identical throughout all of the above, as
+		expected - none of them approach the 185-Angstrom overflow
+		threshold.
+
+[04/10/26]	molecule.h molecule.c
+		Fixed "cartoon"/"ribbons" being impractically slow (minutes,
+		sometimes never finishing) on very large multi-chain
+		structures (8J07: 1546 chains, 3.1M atoms), via two separate
+		O(n^2)-ish algorithms neither of which had ever been exercised
+		at this scale before:
+		 - CalcProteinHBonds() searched for a hydrogen-bonded partner
+		   by scanning every other residue in the chain, checking a
+		   CA-CA distance cutoff (MaxHDist, 9A) on each one. Replaced
+		   with a spatial hash grid (cell size == the cutoff, so any
+		   pair in range is guaranteed to land in the same or an
+		   immediately neighbouring cell - the standard cell-list
+		   technique): built fresh per chain from its own amino-acid
+		   alpha-carbons, queried instead of scanned. Turns an
+		   O(chain-length^2) search into O(chain-length). Caught and
+		   fixed a bug of my own along the way: two distinct
+		   neighbour cells can hash to the same bucket in a fixed-size
+		   table, and visiting a colliding bucket twice silently
+		   double-counted (and double-bonded) whatever lived in it;
+		   fixed by deduplicating the up-to-27 neighbour bucket
+		   indices before searching. Verified exact H-bond/Helix/
+		   Strand/Turn count parity against the un-optimised code on
+		   1mbn, 7dns and 1bmf before and after.
+		 - FindBetaSheets()'s TestLadder() helper searches for a beta-
+		   strand pairing partner by walking every residue in every
+		   chain *after* the current one in the database - completely
+		   independent of H-bond data, so the grid fix above didn't
+		   help it at all. Since a ladder partner must be hydrogen
+		   bonded (hence within the same distance cutoff), precompute
+		   each protein chain's alpha-carbon bounding box once per
+		   FindBetaSheets() call and skip any later chain whose
+		   cutoff-expanded bounding box can't possibly contain a
+		   partner, without changing TestLadder's internal residue
+		   walk at all (lower risk, given it's hand-tuned legacy code
+		   with pre-existing maybe-uninitialized warnings elsewhere in
+		   the same function). This was the dominant remaining cost:
+		   full "cartoon" on 8J07 (every one of the 1546 chains) now
+		   completes in 12.7s total (~7s of actual computation beyond
+		   the 5.4s load), versus needing to be killed before as it
+		   hadn't finished after several minutes. Verified exact
+		   Helix/Strand/Turn parity on 1mbn, 7dns and 1bmf (1bmf has
+		   real multi-chain structure, so this exercised the new
+		   cross-chain skip, not just a no-op).
+
+[04/10/26]	molecule.h
+		Widened Atom.serno and Group.serno from short (16-bit, max
+		32767) to Long (32-bit), after a user report of a visibly
+		wrong negative atom number ("Atom: C -15273") on the same
+		8J07 structure (3,146,111 atoms - PDB's own fixed-width
+		columns already overflow a 16-bit field, mmCIF just has no
+		ceiling at all to mask it). This was a latent bug in the
+		original 1995 code, only now actually reachable because
+		mmCIF removes the size limits PDB always had. Removed a
+		(short) truncating cast in the mmCIF atom-serial assignment
+		that would have silently reimposed the bug even after the
+		struct field was widened. Verified with a synthetic mmCIF
+		file using an atom id (3146111) and residue number (70000)
+		both deliberately beyond 32767: "select atomno=3146111" and
+		"select 70000" now each correctly select exactly one atom,
+		and "show sequence" prints the real residue number instead of
+		a wrapped negative one.
+
+[04/10/26]	molecule.h molecule.c infile.c abstree.h abstree.c command.c
+		render.c repres.c script.c transfor.c
+		Widened Chain.ident from a single char to a string (char
+		ident[MAXCHAINID], MAXCHAINID=8 in molecule.h), so the mmCIF
+		reader no longer has to truncate auth_asym_id to its first
+		character - previously chains "AA" and "AB" (common in large
+		complexes: cryo-EM assemblies, AlphaFold-Multimer, viral
+		capsids) silently collided into the same RasMol chain "A".
+		Added Chain.identval (Long), the first 4 characters packed
+		into one int, computed once in CreateChain(); this is what
+		the selection language's generic property-comparison engine
+		(EvaluateProperty's PropChain case) actually compares, since
+		that machinery only knows how to compare scalar ints for
+		every property (residue number, atom name, chain, ...) -
+		selecting by chain name beyond 4 characters just doesn't
+		disambiguate on the extra characters, which is not a
+		realistic limit for any real structure. Updated every call
+		site: the PDB and CHARMM loaders (which only ever produce
+		single character idents - added a ChainIdentIs() helper in
+		infile.c for their comparisons), the mmCIF loader (now uses
+		the full auth_asym_id/label_asym_id string), both places that
+		parse "chain" out of the selection language ("123:AB" in
+		command.c's ParseRange, and the PDB zone-string mini-grammar
+		"RES123:AB.ATOM" in abstree.c's ParsePrimitiveExpr - both now
+		consume a run of alnum characters instead of exactly one),
+		and every display/export path (FormatLabel's %c/%s, "show
+		sequence", PickAtom/DescribeAtom, the cartoon label-template
+		chooser in repres.c, MolScript/Kinemage export in script.c).
+		Two places are structurally stuck at one character regardless
+		and are left truncating to the first character, documented in
+		place: SavePDBMolecule (real PDB format's chain column is
+		physically one character) and the legacy, rarely used PDB
+		COLOR record mask-matching extension in transfor.c.
+		Caught and fixed a real bug surfaced while testing this:
+		ChainIdentValue()'s packing loop read name[i] independently
+		at each of the 4 positions instead of latching "ended" at the
+		first NUL, so uninitialized stack/heap bytes *after* a short
+		chain name's terminator could leak into the packed comparison
+		value. This silently broke "select X and :A"-style queries
+		(any selection combining a chain with anything else) for
+		ordinary single-character chains too, whenever the stale
+		memory differed between where the value was built and where
+		it was compared - a real, independently-discovered bug, not
+		specific to multi-character chains. Verified with a synthetic
+		3-chain ("A"/"AA"/"AB") mmCIF file: correct chain/atom counts,
+		no collisions, "select :AA", "select 1:AB", "select protein
+		and :A" and the zone-string form all distinguish chains
+		correctly, and the full PDB/mmCIF regression suite (1crn,
+		1mbn, 7dns, the AlphaFold P05067 prediction) is unchanged.
+
+[04/10/26]	sdlwin.c
+		Fixed a SIGSEGV when live-resizing the SDL window by dragging
+		an edge (reported as "always crashes on mouse-up when
+		launched with -size, but not from the default launch size").
+		TransferImage() blits FBuffer into Texture using the *current*
+		XRange as the source pitch, but XRange/YRange are updated the
+		instant SDL_WINDOWEVENT_RESIZED/SIZE_CHANGED arrives, while
+		Texture and FBuffer are only reallocated to match later, in
+		CreateImage() (called from RefreshScreen()'s ReSizeScreen()).
+		macOS's live-resize drag fires SDL_WINDOWEVENT_EXPOSED
+		repeatedly *during* the drag, and that handler called
+		TransferImage() directly - outside the normal resize-then-
+		redraw sequence - so it would blit at the new (larger) pitch
+		against the still old-sized Texture/FBuffer, overreading the
+		FBuffer heap allocation. This is not actually specific to
+		-size (same race exists at the default size), but a bigger
+		or non-default starting size makes it far more likely the
+		overread lands on an unmapped page instead of adjacent heap
+		slack, so it crashes reliably instead of silently corrupting
+		nearby memory. Fixed by having TransferImage() check the
+		Texture's actual dimensions (SDL_QueryTexture) against
+		XRange/YRange and skip the blit if they don't match yet; the
+		pending resize's own RefreshScreen() (which already runs
+		within the same ~20ms HandleEvents() tick, since mouse-drag
+		responsiveness depends on it) redraws correctly once buffers
+		are resized, so no visible stall.
+
+[03/10/26]	rasmol.c
+		Added a "-size WIDTHxHEIGHT" (or "-size N" for a square
+		window) command-line option, since the compiled-in default
+		window size (576x576, from graphics.h's InitialWide/
+		InitialHigh) is cramped on modern high-DPI displays and
+		previously required a manual resize every launch. Window
+		dimensions now flow through new WindowWide/WindowHigh
+		variables (defaulting to InitialWide/InitialHigh, so nothing
+		changes if the flag isn't given) instead of main() passing
+		the InitialWide/InitialHigh macros straight to OpenDisplay().
+		Rejects malformed or out-of-range (<40 or >8192 per side)
+		sizes with the usage message, same as other bad flags.
+
+[03/10/26]	rasmol.c
+		Fixed main()'s interactive command loop spinning at 100% CPU
+		forever once stdin reaches EOF without an "exit"/"quit" ever
+		being issued (e.g. a piped/automated session, or closing the
+		terminal with Ctrl-D) - ReadCharacter()'s EOF (-1) was never
+		checked, so FetchCharacter()/getc(stdin) kept returning EOF
+		millions of times a second with nothing to stop the loop.
+		Compounding this, the loop variable "ch" was declared char,
+		which is unsigned on this aarch64 target, so EOF (-1) got
+		silently truncated to 255 before any check could even see it
+		- widened it to int and added a "ch==EOF -> break" check,
+		which reaches the same RasMolExit() a "quit" command does.
+		This is independent of -script: LoadScriptFile() (command.c)
+		reads script files through its own getc(fp) loop, so sourcing
+		a script of predefined selections/styles and then continuing
+		interactively (-script setup.rsc, no quit at the end of the
+		script) is unaffected; only the real stdin stream's own EOF
+		is now handled.
+
+[03/10/26]	rasmol.c
+		Fixed a double-free that aborted RasMol (SIGABRT, glibc
+		"double free detected in tcache") at the end of almost any
+		-script run. main()'s own fclose(fp) right after calling
+		LoadScriptFile(fp,...) was closing a FILE* that
+		LoadScriptFile() (command.c) already closes itself on every
+		return path (end of script, "exit" command, or process exit
+		via "quit"/RasMolExit()), so the handle's heap buffer got
+		freed twice. Confirmed fixed, and the rest of the run is
+		clean, under valgrind --error-exitcode. Spotted this while
+		investigating what looked like mmCIF reader crashes, but the
+		bug is unrelated to parsing and just as reproducible loading
+		a plain PDB file via -script.
+
+[03/10/26]	rasmol.c command.c infile.c transfor.h
+		Cleaned up every warning the modern gcc/SDL2 build was
+		producing (make now builds silent). Added the missing
+		SetTraceTemperature() prototype to transfor.h (was an
+		implicit-int declaration in command.c); added a top level
+		<string.h> include to rasmol.c (strcmp etc. were implicitly
+		declared outside the VMS build); fixed select()'s unused
+		fd_set* arguments casting to a nonexistent "struct fd_set"
+		type instead of the real fd_set typedef; added braces round
+		an if/for/if-else chain in infile.c's ProcessFeatures() that
+		gcc flagged as a dangling-else trap; gave SavePDBMolecule's
+		"ch" TER-record variable an initial value to resolve a
+		maybe-uninitialized warning (prev/ch are always set together,
+		so this was a flow-analysis false positive, not a real bug);
+		replaced the strncpy() calls added for the mmCIF loop-row
+		reader with a small memcpy based helper, since GCC's
+		stringop-truncation check can't see the explicit NUL write
+		that already followed; and reworked InitHelpFile's priming
+		fgets() so its result is actually inspected, since glibc's
+		fortified fgets is marked warn_unused_result in a way a bare
+		(void) cast does not silence.
+
+[03/10/26]	infile.c infile.h command.c command.h rasmol.c
+		Added a dependency-free mmCIF reader (LoadCIFMolecule, in
+		infile.c), since RasMol previously only knew how to write
+		CIF (SaveCIFMolecule) and not read it. Implements a small
+		tag/loop tokeniser for the subset of the mmCIF grammar the
+		PDB/AlphaFold actually emit ('#' comments, quoted strings,
+		';' multi-line text fields) and structurally parses the
+		"_atom_site" loop by column name rather than fixed column
+		position, since mmCIF is tag/loop based, not column based
+		like PDB. Atom/element typing is built to match the same
+		4-column convention ComplexAtomType()/GetElemNumber() use
+		for PDB files (justified by the explicit type_symbol rather
+		than guessed from column position), so CIF-loaded structures
+		get the same backbone tracing, cartoons and element colouring
+		as PDB ones. A few summary fields (_entry.id, _struct.title,
+		_cell.*, _symmetry.*) are also read to populate the same
+		fields HEADER/COMPND/CRYST1 fill in for PDB. Hooked up via
+		the existing (previously write-only) FormatCIF plumbing in
+		command.c's FetchFile.
+		Also added GuessMoleculeFormat() (command.c/command.h),
+		since without it a bare "load foo.cif" or "rasmol foo.cif"
+		silently defaulted to the fixed-column PDB parser, which
+		misreads free-form CIF text as 80-column fields and produces
+		garbage, visually flattened coordinates. Format is now
+		guessed from the .cif/.mmcif extension whenever the user
+		doesn't say otherwise, in both the "load" command and the
+		command-line filename argument; explicit "-cif"/"load cif"
+		are unaffected. Added "-cif" to the -help usage line.
+
+[03/10/26]	sdlwin.c rasmol.h rasmol.c Makefile Makefile.in
+		Replaced the X11/Xlib display backend (x11win.c) with a new
+		SDL2 backend (sdlwin.c), so RasMol no longer needs an X
+		server (ie. XQuartz on macOS) to run. x11win.c drew its own
+		menu bar, scrollbars and dials-box by hand with raw Xlib
+		calls on top of blitting the renderer's framebuffer; the
+		menu/scrollbar/dials-box chrome has been dropped in favour
+		of RasMol's existing command language, but mouse-driven
+		rotate/translate/zoom/slab, click-to-pick and window resize
+		all still work and were ported across unchanged in spirit.
+		Also fixed Card/Long/Pixel (rasmol.h) to be pinned to 32 bits
+		via _LONGLONG, since plain "long" is 64 bits on modern LP64
+		systems and was silently corrupting the pixel-packing code;
+		switched on THIRTYTWOBIT (24-bit true colour) as the default
+		since 256-colour displays are now obsolete. Tightened the
+		stdin/event poll in rasmol.c from 1s to 20ms while a display
+		window is open, for responsive dragging. Makefile/Makefile.in
+		now build against SDL2 (via sdl2-config) instead of hardcoded
+		per-workstation X11 flags from 1995.
+
+[09/04/96]	script.c
+		Modified the generation of script files to fix a bug in
+		writing the "colour axes" command to include commas. Special
+		to Guy Slater.
+
+[29/03/96]	script.c
+		Modified the generation of script files to avoid writing
+		"colour ribbons none" at each residue, which is the default.
+		Thanks to Alan Lewis.
+
+[21/11/95]	command.c
+		Changed the conditions in FetchFile on when RasMol determines
+		bonds itself to the condition "bonds < atoms-chains".  This
+                allows multiple connected fragments.  Thanks to William Hart.
+
+[10/11/95]	infile.c x11win.c
+		Made several #ifdef VMS changes to allow RasMol to compile
+                with VAX C.  Thanks to Gail Schuman.
+
+[10/11/95]	pixutils.h pixutils.c repres.c
+		Changed the field names hx, hy and hz in structure Knot to
+                to dx, dy and dz to avoid clash with predefined AIX macro hz.
+                Thanks to Hiroki Morizono.
+
+[09/11/95]	transfor.c
+		Fixed bug in ApplyTransform() that caused RasMol to crash if
+		all atoms have the same co-ordinates. Thanks to Guy Slater.
+
+[06/11/95]	script.c
+		Fixed bug in RasMol script generation that outputs the
+		background colour before the zap command (which resets
+		the background colour to black). Thanks to Niels Kristian 
+                Bech Jensen.
+
+[20/10/95]      infile.c
+		Fixed bug in RasMol CHARMm file format reader.  RasMol now
+                uses the standard PDB residue numbering in column 56, rather
+                than the sequential numbering in column 5.  Thanks to Milan
+                Hodoscek
+
+[28/10/94]      !Announced the public release of RasMol, RasMac and RasWin 
+                version 2.5, available by anonymous FTP from ftp.dcs.ed.ac.uk
+		[129.215.160.5] in the directory /pub/rasmol. The announcement
+		was made in bionet.software, bionet.announce, sci.bio,
+		sci.chem, comp.graphics.visualisation, bionet.xtallography
+		and sci.techniques.xtallography newsgroups.

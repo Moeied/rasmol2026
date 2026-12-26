@@ -1,0 +1,22 @@
+# Kompilerte filer og kjørbar programfil
+*.o
+*.obj
+*.exe
+*.dll
+rasmol
+
+# Midlertidige filer og sikkerhetskopier
+*.bak
+*.swp
+*~
+core
+__pycache__/
+
+# Store nedlastede molekylfiler (beholder 4HHB.pdb som eksempel)
+*.cif
+Molecules/*.cif
+Molecules/*.pdb
+
+# Genererte skjermbilder
+*.ppm
+rasmol_*.png

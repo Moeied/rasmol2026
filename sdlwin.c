@@ -1,0 +1,695 @@
+/* sdlwin.c - RasMol2 SDL2 Core Display & Event Backend */
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include <ctype.h>
+
+#define GRAPHICS
+#include "sdl_gui.h"
+
+SDL_Window *GuiWindow;
+static SDL_Renderer *Renderer;
+static SDL_Texture *Texture;
+
+static SDL_Cursor *ArrowCursor;
+static SDL_Cursor *CrossCursor;
+static SDL_Cursor *WaitCursorPtr;
+
+static int InitX, InitY;
+int WindowMinimized = 0;
+
+#define IsClose(u,v) (((u)>=(v)-1) && ((u)<=(v)+1))
+
+static void FatalGraphicsError( ptr )
+    char *ptr;
+{
+    char buffer[80];
+    sprintf(buffer,"Graphics Error: %s!",ptr);
+    RasMolFatalExit(buffer);
+}
+
+void AllocateColourMap()
+{
+}
+
+static void ClampDial( dial, value )
+    int dial;  Real value;
+{
+    register Real temp;
+    temp = DialValue[dial] + value;
+    if( temp > 1.0 ) DialValue[dial] = 1.0;
+    else if( temp < -1.0 ) DialValue[dial] = -1.0;
+    else DialValue[dial] = temp;
+}
+
+static void WrapDial( dial, value )
+    int dial;  Real value;
+{
+    register Real temp;
+    temp = DialValue[dial] + value;
+    while( temp < -1.0 )  temp += 2.0;
+    while( temp > 1.0 )   temp -= 2.0;
+    DialValue[dial] = temp;
+}
+
+static void MouseMove( buttons, mods, dx, dy )
+    Uint32 buttons; Uint16 mods; int dx, dy;
+{
+    if( mods & KMOD_SHIFT )
+    {   if( buttons & SDL_BUTTON(SDL_BUTTON_LEFT) )
+        {   if( dy )
+            {   ClampDial( 3, (Real)dy/HRange );
+                ReDrawFlag |= RFZoom;
+            }
+        } else if( buttons & (SDL_BUTTON(SDL_BUTTON_MIDDLE)|SDL_BUTTON(SDL_BUTTON_RIGHT)) )
+            if( dx )
+            {   WrapDial( 2, (Real)dx/WRange );
+                ReDrawFlag |= RFRotateZ;
+            }
+    } else if( mods & KMOD_CTRL )
+    {   if( buttons & SDL_BUTTON(SDL_BUTTON_LEFT) )
+            if( dy )
+            {   ClampDial( 7, (Real)dy/YRange );
+                ReDrawFlag |= RFSlab;
+            }
+    } else
+    {   if( buttons & SDL_BUTTON(SDL_BUTTON_LEFT) )
+        {   if( dx )
+            {   WrapDial( 1, (Real)dx/WRange );
+                ReDrawFlag |= RFRotateY;
+            }
+            if( dy )
+            {   WrapDial( 0, (Real)dy/HRange );
+                ReDrawFlag |= RFRotateX;
+            }
+        } else if( buttons & (SDL_BUTTON(SDL_BUTTON_MIDDLE)|SDL_BUTTON(SDL_BUTTON_RIGHT)) )
+        {   if( dx )
+            {   ClampDial( 4, (Real)dx/XRange );
+                ReDrawFlag |= RFTransX;
+            }
+            if( dy )
+            {   ClampDial( 5, (Real)dy/YRange );
+                ReDrawFlag |= RFTransY;
+            }
+        }
+    }
+}
+
+static void ResizeGuiWindow( wide, high )
+    int wide, high;
+{
+    if( WindowMinimized || wide <= 0 || high <= 0 ) return;
+    if( GuiWindow && (SDL_GetWindowFlags(GuiWindow) & SDL_WINDOW_MINIMIZED) ) return;
+    wide = (wide + 3) & ~3;
+    if( wide < 64 ) wide = 64;
+    if( high < 64 ) high = 64;
+    if( (wide == XRange) && (high == YRange) ) return;
+
+    XRange = wide;   WRange = XRange >> 1;
+    YRange = high;   HRange = YRange >> 1;
+    Range = MinFun(XRange,YRange);
+
+    ReDrawFlag |= RFReSize;
+}
+
+static void ProcessEvent( event )
+    SDL_Event *event;
+{
+    switch( event->type )
+    {   case(SDL_QUIT):
+            RasMolExit();
+            break;
+
+        case(SDL_WINDOWEVENT):
+            switch( event->window.event )
+            {   case(SDL_WINDOWEVENT_MINIMIZED):
+                case(SDL_WINDOWEVENT_HIDDEN):
+                    WindowMinimized = 1;
+                    break;
+
+                case(SDL_WINDOWEVENT_RESTORED):
+                case(SDL_WINDOWEVENT_SHOWN):
+                    WindowMinimized = 0;
+                    ReDrawFlag |= RFReSize;
+                    break;
+
+                case(SDL_WINDOWEVENT_SIZE_CHANGED):
+                case(SDL_WINDOWEVENT_RESIZED):
+                    if( !WindowMinimized && event->window.data1 > 0 && event->window.data2 > 0 )
+                        ResizeGuiWindow( event->window.data1, event->window.data2 );
+                    break;
+
+                case(SDL_WINDOWEVENT_EXPOSED):
+                    if( !WindowMinimized && Texture ) TransferImage();
+                    break;
+            }
+            break;
+
+        case(SDL_TEXTINPUT):
+            if( !NucleusViewActive && !AtomViewActive && ShowConsole && !(SDL_GetModState() & KMOD_CTRL) )
+            {   size_t len = strlen(CmdInput);
+                if( len + strlen(event->text.text) < sizeof(CmdInput) - 1 )
+                {   strcat( CmdInput, event->text.text );
+                    TransferImage();
+                }
+            }
+            break;
+
+        case(SDL_KEYDOWN):
+            if( event->key.keysym.sym == SDLK_ESCAPE && NucleusViewActive )
+            {   NucleusViewActive = 0;
+                snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(72) );
+                TransferImage();
+                break;
+            }
+            if( event->key.keysym.sym == SDLK_ESCAPE && AtomViewActive )
+            {   AtomViewActive = 0;
+                snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(49) );
+                ReDrawFlag |= RFTransX;
+                break;
+            }
+            if( NucleusViewActive || AtomViewActive )
+                break;
+
+            if( (SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_o )
+            {   ActiveMenu = -1;
+                RunRasMolCmd( "__OPEN_PDB__" );
+            } else if( event->key.keysym.sym == SDLK_TAB )
+            {   RunRasMolCmd( "__TOGGLE_CMD__" );
+            } else if( event->key.keysym.sym == SDLK_ESCAPE )
+            {   if( ActiveMenu != -1 )
+                {   ActiveMenu = -1;
+                    ReDrawFlag |= RFTransX;
+                    TransferImage();
+                } else if( CmdInput[0] != '\0' )
+                {   CmdInput[0] = '\0';
+                    HistPos = HistCount;
+                    TransferImage();
+                }
+            } else if( ShowConsole && event->key.keysym.sym == SDLK_UP )
+            {   if( HistCount > 0 && HistPos > 0 )
+                {   HistPos--;
+                    strcpy( CmdInput, CmdHistory[HistPos] );
+                    TransferImage();
+                }
+            } else if( ShowConsole && event->key.keysym.sym == SDLK_DOWN )
+            {   if( HistPos < HistCount - 1 )
+                {   HistPos++;
+                    strcpy( CmdInput, CmdHistory[HistPos] );
+                    TransferImage();
+                } else if( HistPos == HistCount - 1 )
+                {   HistPos = HistCount;
+                    CmdInput[0] = '\0';
+                    TransferImage();
+                }
+            } else if( ShowConsole && event->key.keysym.sym == SDLK_BACKSPACE )
+            {   size_t len = strlen(CmdInput);
+                if( len > 0 )
+                {   CmdInput[len - 1] = '\0';
+                    TransferImage();
+                }
+            } else if( ShowConsole &&
+                       (event->key.keysym.sym == SDLK_RETURN ||
+                        event->key.keysym.sym == SDLK_KP_ENTER) )
+            {   if( CmdInput[0] != '\0' )
+                {   char toRun[256];
+                    strcpy( toRun, CmdInput );
+                    CmdInput[0] = '\0';
+                    RunRasMolCmd( toRun );
+                    TransferImage();
+                }
+            }
+            break;
+
+        case(SDL_MOUSEWHEEL):
+            if( NucleusViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                NucZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( NucZoom < 0.35 ) NucZoom = 0.35;
+                if( NucZoom > 4.00 ) NucZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( AtomViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                AtomZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( AtomZoom < 0.35 ) AtomZoom = 0.35;
+                if( AtomZoom > 4.00 ) AtomZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( ActiveMenu == -1 && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                ClampDial( 3, wy * 0.08 );
+                ReDrawFlag |= RFZoom;
+            }
+            break;
+
+        case(SDL_MOUSEBUTTONDOWN):
+            if( HandleUIClick(event->button.x, event->button.y) )
+            {   InitX = InitY = -100;
+                break;
+            }
+            InitX = PointX = event->button.x;
+            InitY = PointY = event->button.y;
+            break;
+
+        case(SDL_MOUSEMOTION):
+            if( ArrowCursor ) SDL_SetCursor( ArrowCursor );
+
+            if( NucleusViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   NucRotY += (event->motion.x - PointX) * 0.012;
+                NucRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( AtomViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   AtomRotY += (event->motion.x - PointX) * 0.012;
+                AtomRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( !AtomViewActive && event->motion.state && ActiveMenu == -1 )
+                if( !IsClose(event->motion.x,InitX) || !IsClose(event->motion.y,InitY) )
+                {   int dx = event->motion.x - PointX;
+                    if( (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) && dx != 0 )
+                        AutoDir = (dx > 0) ? 1 : -1;
+                    MouseMove( event->motion.state, SDL_GetModState(),
+                               dx, event->motion.y - PointY );
+                    PointX = event->motion.x;
+                    PointY = event->motion.y;
+                }
+            break;
+
+        case(SDL_MOUSEBUTTONUP):
+            if( NucleusViewActive )
+                break;
+            if( AtomViewActive )
+            {   int dx = event->button.x - LastNucCX;
+                int dy = event->button.y - LastNucCY;
+                if( IsClose(event->button.x, InitX) && IsClose(event->button.y, InitY) &&
+                    (dx*dx + dy*dy <= LastNucHitR * LastNucHitR) )
+                {   NucZoom = 1.0;
+                    NucRotX = 0.0;
+                    NucRotY = 0.0;
+                    NucleusViewActive = 1;
+                    snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(63), AtomViewName );
+                    TransferImage();
+                }
+                break;
+            }
+            if( event->button.y < MENU_H || (ShowConsole && event->button.y >= YRange - CMD_H) )
+                break;
+            PointX = event->button.x;
+            PointY = event->button.y;
+            if( IsClose(PointX,InitX) && IsClose(PointY,InitY) )
+            {   QAtom = FindClickedAtom( PointX, PointY );
+                if( SDL_GetModState() & KMOD_SHIFT )
+                {   HandleMeasureClick( QAtom );
+                    TransferImage();
+                } else if( QAtom )
+                {   int j = 0;
+                    if( QAtom->refno >= 0 && QAtom->refno < MAXELEM )
+                    {   char *aname = ElemDesc[QAtom->refno];
+                        for( j = 0; j < 4 && aname[j] && aname[j] != ' '; j++ )
+                            AtomViewName[j] = aname[j];
+                    }
+                    AtomViewName[j] = 0;
+
+                    if( QGroup && QGroup->refno >= 0 && QGroup->refno < MAXRES )
+                    {   for( j = 0; j < 3; j++ )
+                            AtomViewRes[j] = Residue[QGroup->refno][j];
+                        AtomViewRes[3] = 0;
+                    } else
+                    {   strcpy( AtomViewRes, "HET" );
+                    }
+
+                    AtomViewElem = QAtom->elemno;
+                    if( AtomViewElem < 0 || AtomViewElem >= ELEM_TABLE_LEN )
+                        AtomViewElem = 0;
+                    AtomViewSerNo = QAtom->serno;
+                    AtomViewResNo = QGroup ? QGroup->serno : 0;
+                    AtomViewChain = (QChain && QChain->ident) ? QChain->ident[0] : '-';
+                    AtomViewX = QAtom->xorg / 250.0;
+                    AtomViewY = QAtom->yorg / 250.0;
+                    AtomViewZ = QAtom->zorg / 250.0;
+                    AtomPhase = 0.0;
+                    AtomZoom = 1.0;
+                    AtomRotX = 0.0;
+                    AtomRotY = 0.0;
+                    AtomViewActive = 1;
+                    ActiveMenu = -1;
+                    snprintf( CmdStatus, sizeof(CmdStatus), "%s (#%lld) - %s",
+                              AtomViewName, (long long)AtomViewSerNo, TR(61) );
+TransferImage();
+} else
+{   AutoRotate = !AutoRotate;
+snprintf( CmdStatus, sizeof(CmdStatus), "%s (%s)",
+AutoRotate ? TR(50) : TR(51), AutoDir > 0 ? TR(52) : TR(53) );
+if( SDL_GetModState() & (KMOD_SHIFT|KMOD_CTRL) )
+{      ReDrawFlag |= RFPoint1;
+} else ReDrawFlag |= RFPoint2;
+}
+}
+break;
+}
+}
+
+int FetchEvent( wait )
+    int wait;
+{
+    SDL_Event event;
+    int dragging = (SDL_GetMouseState(NULL, NULL) & SDL_BUTTON(SDL_BUTTON_LEFT)) != 0;
+
+    if( WindowMinimized || (GuiWindow && (SDL_GetWindowFlags(GuiWindow) & SDL_WINDOW_MINIMIZED)) )
+    {   if( SDL_WaitEventTimeout(&event, 100) )
+            ProcessEvent( &event );
+        while( SDL_PollEvent(&event) )
+            ProcessEvent( &event );
+        return( 0 );
+    }
+
+    if( NucleusViewActive || AtomViewActive )
+    {   if( SDL_WaitEventTimeout(&event, 16) )
+            ProcessEvent( &event );
+        while( SDL_PollEvent(&event) )
+            ProcessEvent( &event );
+
+        if( NucleusViewActive || AtomViewActive )
+        {   AtomPhase += 0.04;
+            TransferImage();
+            return( 0 );
+        }
+    }
+
+    if( AutoRotate && !dragging && ActiveMenu == -1 )
+    {   if( SDL_WaitEventTimeout(&event, 16) )
+            ProcessEvent( &event );
+        while( SDL_PollEvent(&event) )
+            ProcessEvent( &event );
+
+        if( AutoRotate )
+        {   WrapDial( 1, AutoDir * 0.0025 );
+            ReDrawFlag |= RFRotateY;
+            return( 0 );
+        }
+    }
+
+    if( wait && !ReDrawFlag )
+    {   if( SDL_WaitEventTimeout(&event,50) )
+            ProcessEvent( &event );
+    }
+
+    while( SDL_PollEvent(&event) )
+        ProcessEvent( &event );
+
+    return( 0 );
+}
+
+int OpenDisplay( x, y )
+    int x, y;
+{
+    register int i;
+
+    MouseMode = MMRasMol;
+    UseHourGlass = False;
+    DisableMenu = False;
+    InitX = InitY = 0;
+
+    for( i=0; i<8; i++ )
+        DialValue[i] = 0.0;
+
+    Lut[0] = 65793*0;
+    Lut[1] = 65793*64;
+    Lut[2] = 65793*128;
+    Lut[3] = 65793*196;
+    Lut[4] = 65793*255;
+
+    XRange = x;  WRange = XRange>>1;
+    YRange = y;  HRange = YRange>>1;
+    Range = MinFun(XRange,YRange);
+
+    if( !Interactive ) return( False );
+
+    if( SDL_Init(SDL_INIT_VIDEO) )
+        return( 0 );
+
+    GuiWindow = SDL_CreateWindow( "RasMol 2026 (SDL2 64-bit)",
+                               SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                               x, y, SDL_WINDOW_RESIZABLE );
+    if( !GuiWindow )
+    {   SDL_Quit();
+        return( 0 );
+    }
+
+    Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_ACCELERATED );
+    if( !Renderer )
+        Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_SOFTWARE );
+    if( !Renderer )
+    {   SDL_DestroyWindow(GuiWindow);
+        SDL_Quit();
+        return( 0 );
+    }
+
+    SDL_SetWindowMinimumSize( GuiWindow, 160, 120 );
+
+    ArrowCursor = SDL_CreateSystemCursor( SDL_SYSTEM_CURSOR_ARROW );
+    CrossCursor = SDL_CreateSystemCursor( SDL_SYSTEM_CURSOR_CROSSHAIR );
+    WaitCursorPtr = SDL_CreateSystemCursor( SDL_SYSTEM_CURSOR_WAIT );
+    if( ArrowCursor ) SDL_SetCursor( ArrowCursor );
+
+    SDL_StartTextInput();
+    ScanLanguages();
+    return( True );
+}
+
+int CreateImage()
+{
+    register Long size, cap;
+
+    size = (Long)XRange * YRange * sizeof(Pixel);
+    cap  = (Long)3840 * 2160 * sizeof(Pixel);
+    if( size < cap ) size = cap;
+
+    if( !FBuffer )
+    {   FBuffer = (Pixel*)malloc( size + 64 );
+        if( !FBuffer ) return( False );
+    }
+    memset( FBuffer, 0, size );
+
+    if( !Interactive )
+        return( True );
+
+    if( Texture ) SDL_DestroyTexture( Texture );
+    Texture = SDL_CreateTexture( Renderer, SDL_PIXELFORMAT_RGB888,
+                                 SDL_TEXTUREACCESS_STREAMING, XRange, YRange );
+    if( !Texture ) return( False );
+
+    TransferImage();
+    return( True );
+}
+
+static void Smooth3DCanvas(void)
+{
+    int topY = MENU_H;
+    int botY = ShowConsole ? (YRange - CMD_H) : YRange;
+    int x, y;
+
+    if( !FBuffer || NucleusViewActive || AtomViewActive ) return;
+    if( XRange < 64 || (botY - topY) < 64 ) return;
+
+    for( y = topY + 1; y < botY - 1; y++ )
+    {   Pixel *prev = FBuffer + (Long)(y - 1) * XRange;
+        Pixel *curr = FBuffer + (Long)y * XRange;
+        Pixel *next = FBuffer + (Long)(y + 1) * XRange;
+        for( x = 1; x < XRange - 1; x++ )
+        {   Pixel c = curr[x];
+            Pixel l = curr[x - 1];
+            Pixel r = curr[x + 1];
+            Pixel u = prev[x];
+            Pixel d = next[x];
+
+            /* Jevn ut kun nar det er en skarp kontrastkant (silhuett / sylinderkant) */
+            if( c != l || c != r || c != u || c != d )
+            {   int cr = (c >> 16) & 0xFF, cg = (c >> 8) & 0xFF, cb = c & 0xFF;
+                int lr = (l >> 16) & 0xFF, lg = (l >> 8) & 0xFF, lb = l & 0xFF;
+                int rr = (r >> 16) & 0xFF, rg = (r >> 8) & 0xFF, rb = r & 0xFF;
+                int ur = (u >> 16) & 0xFF, ug = (u >> 8) & 0xFF, ub = u & 0xFF;
+                int dr = (d >> 16) & 0xFF, dg = (d >> 8) & 0xFF, db = d & 0xFF;
+
+                int diff = abs(cr - lr) + abs(cg - lg) + abs(cb - lb)
+                         + abs(cr - rr) + abs(cg - rg) + abs(cb - rb);
+                if( diff > 90 )
+                {   int nr = (cr * 4 + lr + rr + ur + dr) >> 3;
+                    int ng = (cg * 4 + lg + rg + ug + dg) >> 3;
+                    int nb = (cb * 4 + lb + rb + ub + db) >> 3;
+                    curr[x] = ((Pixel)nr << 16) | ((Pixel)ng << 8) | (Pixel)nb;
+                }
+            }
+        }
+    }
+}
+
+void TransferImage()
+{
+    int texW, texH;
+
+    if( !Texture || WindowMinimized ) return;
+    if( GuiWindow && (SDL_GetWindowFlags(GuiWindow) & SDL_WINDOW_MINIMIZED) ) return;
+
+    if( SDL_QueryTexture(Texture,NULL,NULL,&texW,&texH) ||
+        (texW!=XRange) || (texH!=YRange) )
+        return;
+
+    if( AnaglyphMode && !NucleusViewActive && !AtomViewActive )
+        RenderMoleculeAnaglyph();
+    Smooth3DCanvas();
+    DrawUI();
+
+    SDL_UpdateTexture( Texture, NULL, FBuffer, XRange*sizeof(Pixel) );
+    SDL_RenderClear( Renderer );
+    SDL_RenderCopy( Renderer, Texture, NULL, NULL );
+    SDL_RenderPresent( Renderer );
+}
+
+void ClearImage()
+{
+    if( !Renderer ) return;
+
+    SDL_SetRenderDrawColor( Renderer, 0, 0, 0, 255 );
+    SDL_RenderClear( Renderer );
+    SDL_RenderPresent( Renderer );
+}
+
+int PrintImage() { return( False ); }
+int ClipboardImage() { return( False ); }
+void SetMouseMode( mode ) int mode; { MouseMode = mode; }
+void EnableMenus( flag ) int flag; { DisableMenu = !flag; }
+void UpdateScrollBars() { }
+
+
+typedef struct {
+    char *name;
+    Byte r, g, b;
+} NamedColour;
+
+static NamedColour ColourTable[] = {
+    { "aliceblue",      240,248,255 }, { "antiquewhite",   250,235,215 },
+    { "aquamarine",     127,255,212 }, { "azure",          240,255,255 },
+    { "beige",          245,245,220 }, { "bisque",         255,228,196 },
+    { "blueviolet",     138,43, 226 }, { "brown",          165,42, 42  },
+    { "burlywood",      222,184,135 }, { "cadetblue",       95,158,160 },
+    { "chartreuse",     127,255,0   }, { "chocolate",      210,105,30  },
+    { "coral",          255,127,80  }, { "cornflowerblue", 100,149,237 },
+    { "cornsilk",       255,248,220 }, { "crimson",        220,20, 60  },
+    { "darkblue",        0,  0,  139}, { "darkcyan",        0,  139,139},
+    { "darkgoldenrod",  184,134,11  }, { "darkgray",       169,169,169 },
+    { "darkgreen",       0,  100,0  }, { "darkgrey",       169,169,169 },
+    { "darkkhaki",      189,183,107 }, { "darkmagenta",    139,0,  139 },
+    { "darkolivegreen", 85, 107,47  }, { "darkorange",     255,140,0   },
+    { "darkorchid",     153,50, 204 }, { "darkred",        139,0,  0   },
+    { "darksalmon",     233,150,122 }, { "darkseagreen",   143,188,143 },
+    { "darkslateblue",  72, 61, 139 }, { "darkslategray",  47, 79, 79  },
+    { "darkturquoise",   0, 206,209 }, { "darkviolet",     148,0,  211 },
+    { "deeppink",       255,20, 147 }, { "deepskyblue",     0, 191,255 },
+    { "dimgray",        105,105,105 }, { "dodgerblue",      30,144,255 },
+    { "firebrick",      178,34, 34  }, { "forestgreen",     34,139,34  },
+    { "gainsboro",      220,220,220 }, { "gold",           255,215,0   },
+    { "goldenrod",      218,165,32  }, { "gray",           190,190,190 },
+    { "grey",           190,190,190 }, { "greenyellow",    173,255,47  },
+    { "honeydew",       240,255,240 }, { "hotpink",        255,105,180 },
+    { "indianred",      205,92, 92  }, { "indigo",          75,0,  130 },
+    { "ivory",          255,255,240 }, { "khaki",          240,230,140 },
+    { "lavender",       230,230,250 }, { "lawngreen",      124,252,0   },
+    { "lemonchiffon",   255,250,205 }, { "lightblue",      173,216,230 },
+    { "lightcoral",     240,128,128 }, { "lightcyan",      224,255,255 },
+    { "lightgray",      211,211,211 }, { "lightgreen",     144,238,144 },
+    { "lightgrey",      211,211,211 }, { "lightpink",      255,182,193 },
+    { "lightsalmon",    255,160,122 }, { "lightseagreen",   32,178,170 },
+    { "lightskyblue",   135,206,250 }, { "lightslategray", 119,136,153 },
+    { "lightsteelblue", 176,196,222 }, { "lightyellow",    255,255,224 },
+    { "lime",            0, 255,0   }, { "limegreen",       50,205,50  },
+    { "linen",          250,240,230 }, { "maroon",         176,48, 96  },
+    { "mediumaquamarine",102,205,170}, { "mediumblue",      0,  0,  205},
+    { "mediumorchid",   186,85, 211 }, { "mediumpurple",   147,112,219 },
+    { "mediumseagreen",  60,179,113 }, { "mediumslateblue",123,104,238 },
+    { "mediumspringgreen",0,250,154 }, { "mediumturquoise", 72,209,204 },
+    { "mediumvioletred",199,21, 133 }, { "midnightblue",    25,25, 112 },
+    { "mintcream",      245,255,250 }, { "mistyrose",      255,228,225 },
+    { "moccasin",       255,228,181 }, { "navajowhite",    255,222,173 },
+    { "navy",            0,  0,  128}, { "navyblue",        0,  0,  128},
+    { "oldlace",        253,245,230 }, { "olive",          128,128,0   },
+    { "olivedrab",      107,142,35  }, { "orangered",      255,69, 0   },
+    { "orchid",         218,112,214 }, { "palegoldenrod",  238,232,170 },
+    { "palegreen",      152,251,152 }, { "paleturquoise",  175,238,238 },
+    { "palevioletred",  219,112,147 }, { "papayawhip",     255,239,213 },
+    { "peachpuff",      255,218,185 }, { "peru",           205,133,63  },
+    { "pink",           255,192,203 }, { "plum",           221,160,221 },
+    { "powderblue",     176,224,230 }, { "rosybrown",      188,143,143 },
+    { "royalblue",       65,105,225 }, { "saddlebrown",    139,69, 19  },
+    { "salmon",         250,128,114 }, { "sandybrown",     244,164,96  },
+    { "seagreen",        46,139,87  }, { "seashell",       255,245,238 },
+    { "sienna",         160,82, 45  }, { "silver",         192,192,192 },
+    { "skyblue",        135,206,235 }, { "slateblue",      106,90, 205 },
+    { "slategray",      112,128,144 }, { "snow",           255,250,250 },
+    { "springgreen",      0,255,127 }, { "steelblue",       70,130,180 },
+    { "tan",            210,180,140 }, { "teal",             0,128,128 },
+    { "thistle",        216,191,216 }, { "tomato",         255,99, 71  },
+    { "turquoise",       64,224,208 }, { "wheat",          245,222,179 },
+    { "whitesmoke",     245,245,245 }, { "yellowgreen",    154,205,50  },
+    { NULL, 0,0,0 }
+};
+
+int LookUpColour( name, red, grn, blu )
+    char *name; int *red, *grn, *blu;
+{
+    register NamedColour *ptr;
+    register char *src, *dst;
+    char buffer[64];
+
+    dst = buffer;
+    for( src=name; *src && (dst-buffer)<63; src++ )
+        if( *src != ' ' )
+            *dst++ = (char)tolower((unsigned char)*src);
+    *dst = '\0';
+
+    for( ptr=ColourTable; ptr->name; ptr++ )
+        if( !strcmp(ptr->name,buffer) )
+        {   *red = ptr->r;
+            *grn = ptr->g;
+            *blu = ptr->b;
+            return( True );
+        }
+    return( False );
+}
+
+void BeginWait()
+{
+    if( UseHourGlass && WaitCursorPtr )
+        SDL_SetCursor( WaitCursorPtr );
+}
+
+void EndWait()
+{
+    if( UseHourGlass && ArrowCursor )
+        SDL_SetCursor( ArrowCursor );
+}
+
+void CloseDisplay()
+{
+    if( Texture ) { SDL_DestroyTexture(Texture); Texture = NULL; }
+    if( Renderer ) { SDL_DestroyRenderer(Renderer); Renderer = NULL; }
+    if( GuiWindow ) { SDL_DestroyWindow(GuiWindow); GuiWindow = NULL; }
+    if( ArrowCursor ) SDL_FreeCursor(ArrowCursor);
+    if( CrossCursor ) SDL_FreeCursor(CrossCursor);
+    if( WaitCursorPtr ) SDL_FreeCursor(WaitCursorPtr);
+    SDL_Quit();
+}
+

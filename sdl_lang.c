@@ -1,0 +1,236 @@
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include <dirent.h>
+#include "sdl_gui.h"
+
+char LangStr[MAX_LANG_STRINGS][128];
+char LangFileNames[MAX_LANG_FILES][64];
+char LangDisplayNames[MAX_LANG_FILES][64];
+int NumLangFiles = 0;
+int CurrentLangIdx = 0;
+
+static const char *LangCmdTokens[MAX_LANG_FILES] = {
+    "__LANG_0__", "__LANG_1__", "__LANG_2__", "__LANG_3__",
+    "__LANG_4__", "__LANG_5__", "__LANG_6__", "__LANG_7__",
+    "__LANG_8__", "__LANG_9__", "__LANG_10__", "__LANG_11__",
+    "__LANG_12__", "__LANG_13__", "__LANG_14__", "__LANG_15__"
+};
+
+MenuCategory Menus[NUM_MENUS] = {
+    { "File", 8, 68, 5, {
+        { "Open PDB...",    "__OPEN_PDB__" },
+        { "Fetch PDB ID...", "__FETCH_PDB__" },
+        { "Close Molecule", "zap" },
+        { "Save PNG...",    "__SAVE_PNG__" },
+        { "Exit",           "exit" }
+    }},
+    { "Display", 80, 82, 7, {
+        { "Wireframe",  "__DISP_WIRE__" },
+        { "Atoms Only", "__DISP_ATOMS__" },
+        { "Backbone",   "__DISP_BACKBONE__" },
+        { "Sticks",     "__DISP_STICKS__" },
+        { "Spacefill",  "__DISP_SPACE__" },
+        { "Ribbons",    "__DISP_RIBBONS__" },
+        { "Cartoons",   "__DISP_CARTOONS__" }
+    }},
+    { "Colours", 166, 82, 6, {
+        { "CPK",         "color cpk" },
+        { "Structure",   "color structure" },
+        { "Chain",       "color chain" },
+        { "Group",       "color group" },
+        { "Temperature", "color temperature" },
+        { "Shapely",     "color shapely" }
+    }},
+    { "Options", 252, 82, 11, {
+        { "Periodic Table...", "__PERIODIC_TABLE__" },
+        { "Molecule Info",     "__TOGGLE_MOLINFO__" },
+        { "Anaglyph 3D",       "__TOGGLE_ANAGLYPH__" },
+        { "Reset View",        "reset" },
+        { "Auto Rotate",       "__TOGGLE_ROT__" },
+        { "Spin Right",        "__ROT_RIGHT__" },
+        { "Spin Left",         "__ROT_LEFT__" },
+        { "Slab On/Off",       "slab" },
+        { "Specular",          "set specular on" },
+        { "Shadows",           "set shadows on" },
+        { "Stereo",            "stereo" }
+    }},
+    { "Console", 338, 82, 2, {
+        { "Toggle Bar",  "__TOGGLE_CMD__" },
+        { "Clear Text",  "__CLEAR_CMD__" }
+    }},
+    { "Language", 424, 82, 2, {
+        { "Norsk",   "__LANG_0__" },
+        { "English", "__LANG_1__" }
+    }},
+    { "Help", 510, 68, 2, {
+        { "Help",  "__SHOW_HELP__" },
+        { "About", "__SHOW_ABOUT__" }
+    }}
+};
+
+const char *TR( int idx )
+{
+    if( idx >= 0 && idx < MAX_LANG_STRINGS && LangStr[idx][0] != '\0' )
+        return LangStr[idx];
+    return "?";
+}
+
+static void GetLanguagesDir( char *out, size_t outSize )
+{
+    char *base = SDL_GetBasePath();
+    if( base )
+    {   snprintf( out, outSize, "%sLanguages", base );
+        SDL_free( base );
+    } else
+    {   snprintf( out, outSize, "Languages" );
+    }
+}
+
+void RebuildMenuLabels(void)
+{
+    int i, curX = 6;
+    Menus[0].title = TR(1);
+    Menus[0].items[0].label = TR(2);
+    Menus[0].items[1].label = TR(94);
+    Menus[0].items[2].label = TR(3);
+    Menus[0].items[3].label = TR(4);
+    Menus[0].items[4].label = TR(5);
+
+    Menus[1].title = TR(6);
+    Menus[1].items[0].label = TR(7);
+    Menus[1].items[1].label = TR(8);
+    Menus[1].items[2].label = TR(9);
+    Menus[1].items[3].label = TR(10);
+    Menus[1].items[4].label = TR(11);
+    Menus[1].items[5].label = TR(12);
+    Menus[1].items[6].label = TR(13);
+
+    Menus[2].title = TR(14);
+    Menus[2].items[0].label = TR(15);
+    Menus[2].items[1].label = TR(16);
+    Menus[2].items[2].label = TR(17);
+    Menus[2].items[3].label = TR(18);
+    Menus[2].items[4].label = TR(19);
+    Menus[2].items[5].label = TR(20);
+
+    Menus[3].title = TR(21);
+    Menus[3].items[0].label = TR(22);
+    Menus[3].items[1].label = TR(23);
+    Menus[3].items[2].label = TR(91);
+    Menus[3].items[3].label = TR(24);
+    Menus[3].items[4].label = TR(25);
+    Menus[3].items[5].label = TR(26);
+    Menus[3].items[6].label = TR(27);
+    Menus[3].items[7].label = TR(28);
+    Menus[3].items[8].label = TR(29);
+    Menus[3].items[9].label = TR(30);
+    Menus[3].items[10].label = TR(31);
+
+    Menus[4].title = TR(32);
+    Menus[4].items[0].label = TR(33);
+    Menus[4].items[1].label = TR(34);
+
+    Menus[5].title = TR(38);
+    Menus[5].count = (NumLangFiles > 0) ? NumLangFiles : 1;
+    for( i = 0; i < NumLangFiles && i < MAX_LANG_FILES; i++ )
+    {   Menus[5].items[i].label = LangDisplayNames[i];
+        Menus[5].items[i].cmd   = LangCmdTokens[i];
+    }
+
+    Menus[6].title = TR(35);
+    Menus[6].items[0].label = TR(36);
+    Menus[6].items[1].label = TR(37);
+
+    for( i = 0; i < NUM_MENUS; i++ )
+    {   int tlen = (int)strlen( Menus[i].title );
+        int w = tlen * 10 + 18;
+        if( w < 54 ) w = 54;
+        Menus[i].x = curX;
+        Menus[i].w = w;
+        curX += w + 4;
+    }
+
+    strncpy( CmdStatus, TR(48), sizeof(CmdStatus) - 1 );
+}
+
+void LoadLanguageFile( const char *filename )
+{
+    char dir[512], fullpath[600], line[256];
+    FILE *fp;
+
+    GetLanguagesDir( dir, sizeof(dir) );
+    snprintf( fullpath, sizeof(fullpath), "%s/%s", dir, filename );
+    fp = fopen( fullpath, "r" );
+    if( !fp )
+    {   snprintf( fullpath, sizeof(fullpath), "Languages/%s", filename );
+        fp = fopen( fullpath, "r" );
+    }
+    if( !fp ) return;
+
+    while( fgets(line, sizeof(line), fp) )
+    {   char *eq;
+        int idx;
+        size_t len = strlen(line);
+        while( len > 0 && (line[len-1] == '\n' || line[len-1] == '\r') )
+            line[--len] = '\0';
+        if( line[0] == '#' || line[0] == '\0' ) continue;
+        eq = strchr( line, '=' );
+        if( !eq ) continue;
+        *eq = '\0';
+        idx = atoi( line );
+        if( idx >= 0 && idx < MAX_LANG_STRINGS )
+        {   strncpy( LangStr[idx], eq + 1, 127 );
+            LangStr[idx][127] = '\0';
+        }
+    }
+    fclose( fp );
+    RebuildMenuLabels();
+}
+
+void ScanLanguages(void)
+{
+    char dir[512];
+    DIR *d;
+    struct dirent *ent;
+
+    NumLangFiles = 0;
+    GetLanguagesDir( dir, sizeof(dir) );
+    d = opendir( dir );
+    if( !d ) d = opendir( "Languages" );
+    if( !d ) return;
+
+    while( (ent = readdir(d)) != NULL && NumLangFiles < MAX_LANG_FILES )
+    {   size_t nlen = strlen( ent->d_name );
+        if( nlen > 5 && !strcmp(ent->d_name + nlen - 5, ".lang") )
+        {   char path[600], line[128];
+            FILE *fp;
+            strncpy( LangFileNames[NumLangFiles], ent->d_name, 63 );
+            LangFileNames[NumLangFiles][63] = '\0';
+            strncpy( LangDisplayNames[NumLangFiles], ent->d_name, 63 );
+            LangDisplayNames[NumLangFiles][nlen - 5] = '\0';
+
+            snprintf( path, sizeof(path), "%s/%s", dir, ent->d_name );
+            fp = fopen( path, "r" );
+            if( fp )
+            {   while( fgets(line, sizeof(line), fp) )
+                {   if( !strncmp(line, "0=", 2) )
+                    {   size_t l = strlen(line + 2);
+                        while( l > 0 && (line[2+l-1] == '\n' || line[2+l-1] == '\r') )
+                            line[2 + (--l)] = '\0';
+                        strncpy( LangDisplayNames[NumLangFiles], line + 2, 63 );
+                        LangDisplayNames[NumLangFiles][63] = '\0';
+                        break;
+                    }
+                }
+                fclose( fp );
+            }
+            if( !strcmp(ent->d_name, "norsk.lang") )
+                CurrentLangIdx = NumLangFiles;
+            NumLangFiles++;
+        }
+    }
+    closedir( d );
+    if( NumLangFiles > 0 )
+        LoadLanguageFile( LangFileNames[CurrentLangIdx] );
+}
