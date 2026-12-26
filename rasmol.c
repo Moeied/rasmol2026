@@ -25,6 +25,9 @@
 #include "pixutils.h"
 #include "outfile.h"
 
+#ifdef _WIN32
+#include <sys/time.h>
+#endif
 #ifdef TERMIOS
 #include <sys/types.h>
 #include <sys/time.h>
