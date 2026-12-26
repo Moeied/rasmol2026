@@ -20,3 +20,4 @@ Molecules/*.pdb
 # Genererte skjermbilder
 *.ppm
 rasmol_*.png
+rasmol_status_logg.md
