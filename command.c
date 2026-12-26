@@ -27,7 +27,7 @@
 #include <ctype.h>
 #include <stdio.h>
 
-#if !defined(IBMPC) && !defined(VMS) && !defined(APPLEMAC)
+#if !defined(IBMPC) && !defined(VMS) && !defined(APPLEMAC) && !defined(_WIN32)
 #include <pwd.h>
 #endif
 
@@ -399,7 +399,9 @@ static char *ProcessFileName( name )
     char *name;
 {
 #if !defined(IBMPC) && !defined(VMS) && !defined(APPLEMAC)
+    #ifndef _WIN32
     register struct passwd *entry;
+#endif
     register char *temp;
     char username[64];
 #endif
@@ -430,6 +432,7 @@ static char *ProcessFileName( name )
 	*ptr = '\0';
 
 	ptr = DataFileName;
+#ifndef _WIN32
 	if( *username )
 	{   if( (entry=getpwnam(username)) )
 	    {   temp = entry->pw_dir;
@@ -439,7 +442,9 @@ static char *ProcessFileName( name )
 		*ptr++ = '~';
 	    }
 
-	} else if( !(temp=(char*)getenv("HOME")) )
+	} else
+#endif
+	if( !(temp=(char*)getenv("HOME")) )
 	    temp = ".";
 
 	while( *temp )
