@@ -170,3 +170,12 @@ void RasMolExit();
 
 #endif
 #endif
+
+#ifdef _WIN32
+#ifdef TERMIOS
+#undef TERMIOS
+#endif
+#ifdef SOCKETS
+#undef SOCKETS
+#endif
+#endif
