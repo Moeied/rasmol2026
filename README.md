@@ -1,6 +1,7 @@
 # RasMol 2026 – Modern SDL2 & 64-Bit Edition
 
 > **Author & Maintainer (RasMol 2026 Modernization & Interactive 3D Chemistry Suite):** **Muaed Mahmod Hassan**
+> **Latest Release (`v2026.5.1`):** Includes the dedicated **3D Simulation** top menu, **3D Acid-Base Titration**, **g/mol Stoichiometry Calculator**, **3D IR Spectroscopy**, and **Dynamic Help Overlay**.
 
 
 A modernized, cross-platform 3D molecular, atomic, and nuclear visualizer built upon the classic **RasMol v2.6b2** engine—extended with true 32-bit SDL2 graphics, 64-bit indexing for macromolecular complexes (>1 million atoms), native mmCIF support, Red/Cyan Anaglyph 3D mode, direct RCSB PDB fetching, and interactive distance, angle, 3D atom, and 3D nucleus inspection.
