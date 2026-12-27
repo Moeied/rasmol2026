@@ -672,6 +672,53 @@ def run_crystal_builder(lang):
 
     root.mainloop()
 
+
+def run_predict_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 184, "Dynamic Chemical Reaction Predictor"))
+    root.geometry("580x310")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    tk.Label(
+        root,
+        text=tr(lang, 185, "Enter reactants only (without -> arrow):"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 6), padx=16, anchor="w")
+
+    inp_var = tk.StringVar(value="Na + Cl")
+    entry = tk.Entry(root, textvariable=inp_var, bg="#1e293b", fg="#38bdf8",
+                     insertbackground="#ffffff", font=("Monospace", 12, "bold"))
+    entry.pack(fill="x", padx=16, pady=6)
+    entry.focus_set()
+
+    examples = [
+        ("Na + Cl  (Metal + Halogen -> Ionic synthesis)", "Na + Cl"),
+        ("CH4 + O2  (Hydrocarbon combustion)", "CH4 + O2"),
+        ("Zn + HCl  (Metal + Acid single displacement)", "Zn + HCl"),
+        ("Au + HCl  (Noble metal test -> Non-spontaneous)", "Au + HCl"),
+        ("He + O2   (Noble gas test -> Inert)", "He + O2"),
+    ]
+
+    for lbl, ex in examples:
+        tk.Button(
+            root, text=lbl, anchor="w", command=lambda v=ex: inp_var.set(v),
+            bg="#1e293b", fg="#cbd5e1", relief="flat", font=("Sans", 9), padx=10, pady=2
+        ).pack(fill="x", padx=24, pady=2)
+
+    def submit():
+        val = inp_var.get().strip()
+        if val:
+            print(val)
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 186, "Predict & Simulate in 3D"), command=submit,
+        bg="#10b981", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=12)
+
+    root.mainloop()
+
 if __name__ == "__main__":
     lang_file = "english.lang"
     if "--lang" in sys.argv:
@@ -697,6 +744,8 @@ if __name__ == "__main__":
         run_electro_builder(lang_dict)
     elif "--crystal-builder" in sys.argv:
         run_crystal_builder(lang_dict)
+    elif "--predict-builder" in sys.argv:
+        run_predict_builder(lang_dict)
     else:
         topics = parse_rasmol_hlp(find_help_file(), lang_dict)
         root = tk.Tk()

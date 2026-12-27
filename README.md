@@ -1,5 +1,8 @@
 # RasMol 2026 – Modern SDL2 & 64-Bit Edition
 
+> **Author & Maintainer (RasMol 2026 Modernization & Interactive 3D Chemistry Suite):** **Muaed Mahmod Hassan**
+
+
 A modernized, cross-platform 3D molecular, atomic, and nuclear visualizer built upon the classic **RasMol v2.6b2** engine—extended with true 32-bit SDL2 graphics, 64-bit indexing for macromolecular complexes (>1 million atoms), native mmCIF support, Red/Cyan Anaglyph 3D mode, direct RCSB PDB fetching, and interactive distance, angle, 3D atom, and 3D nucleus inspection.
 
 ---
@@ -81,6 +84,15 @@ The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palet
 ### L. 3D Crystal Lattices & Unit Cells (`sdl_crystal.c`)
 * **Solid-State Chemistry Visualizer:** Launch via **Options → 3D Crystal Lattices & Unit Cells...** or run `crystal <material>` (`nacl`, `diamond`, `graphite`, `ice`, or custom crystals like `MgO`, `KBr`, `LiF`, `Si`, and `Ge`).
 * **Unit Cell & Bonding Detail:** Renders a 3D unit cell wireframe, thermal lattice vibrations, ionic/covalent/hydrogen bonds, and delocalized $\pi$-electrons moving across hexagonal graphite sheets.
+
+---
+
+### M. Dynamic Chemical Reaction Predictor, Energy Diagram & Equilibrium (`sdl_predict.c` & `sdl_reaction.c`)
+* **Reactants-Only Prediction (`predict <reactants>` / Options → Predict Reaction...):** Uses algorithmic valence, electronegativity ($\Delta\chi$), and conservation laws across all 118 elements to predict whether a reaction occurs spontaneously, balance products, estimate reaction conditions ($T$, $P$, catalyst) and reaction time, and animate complete multi-atom molecules (`CH4`, `O2`, `CO2`, `H2O`, `C2H4`, `C2H4Br2`, etc.) in 3D.
+* **Live Energy Diagram ($E_a$ & $\Delta H$) with Interactive $T$ & Catalyst:** Displays a real-time activation energy profile in the bottom-right corner; press **`+`/`-`** (or Up/Down) to adjust temperature and **`Ctrl+K`** to toggle a catalyst that lowers $E_a$.
+* **Limiting Reactant & Excess Detection:** Entering unbalanced quantities (e.g., `predict 4Na + Cl2` or `predict 3H2 + O2`) automatically identifies the limiting reactant, leaves unreacted excess atoms/molecules visible in 3D, and reports the exact excess count.
+* **Dynamic Chemical Equilibrium (`<->`) & Le Chatelier's Principle:** Supports reversible reactions (e.g., `react N2 + 3H2 <-> 2NH3` or `react 2NO2 <-> N2O4`) with live pressure stepping (**`Ctrl+P`**) and temperature shifts.
+* **Organic Addition Reactions:** Automatically detects unsaturated alkenes/alkynes ($\text{C}_n\text{H}_{2n}$ / $\text{C}_n\text{H}_{2n-2}$) and simulates $\pi$-bond addition with $\text{H}_2$, $\text{Br}_2$, $\text{Cl}_2$, $\text{HX}$, or $\text{H}_2\text{O}$ across multi-carbon chains.
 
 ---
 
@@ -175,5 +187,11 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 1. Copy `Languages/english.lang` to e.g. `Languages/deutsch.lang`.
 2. Update line `0=` to the language name displayed in the menu (e.g., `0=Deutsch`).
-3. Translate the text after `=` on lines `1` through `182` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
+3. Translate the text after `=` on lines `1` through `210` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
 4. Restart RasMol—the new language will automatically appear under **Language** in the top menu bar.
+
+---
+
+## Author & Credits
+* **RasMol 2026 Modernization, SDL2 Architecture & Interactive 3D Chemistry Engines:** **Muaed Mahmod Hassan**
+* **Original RasMol Molecular Graphics Engine:** Roger Sayle

@@ -56,6 +56,11 @@ void DrawEnzymeSimulator(void);
 
 /* Funksjoner i sdl_reaction.c */
 extern int ReactionViewActive;
+extern double ReactTempC;
+extern int ReactEquilibriumMode;
+extern double ReactPressureAtm;
+extern int ReactCatalyst;
+
 extern double ReactPhase;
 extern double ReactZoom;
 extern double ReactRotX;
@@ -155,20 +160,34 @@ static void MouseMove( buttons, mods, dx, dy )
     }
 }
 
-static void ResizeGuiWindow( wide, high )
-    int wide, high;
+static Long FBufferCap = 0;
+static int NeedResizeTexture = 0;
+
+void ResizeGuiWindow( int x, int y )
 {
-    if( WindowMinimized || wide <= 0 || high <= 0 ) return;
-    if( GuiWindow && (SDL_GetWindowFlags(GuiWindow) & SDL_WINDOW_MINIMIZED) ) return;
-    wide = (wide + 3) & ~3;
-    if( wide < 64 ) wide = 64;
-    if( high < 64 ) high = 64;
-    if( (wide == XRange) && (high == YRange) ) return;
+    Long needed;
+    if( x < 120 ) x = 120;
+    if( y < 80 )  y = 80;
+    XRange = x;  WRange = XRange >> 1;
+    YRange = y;  HRange = YRange >> 1;
+    Range = MinFun( XRange, YRange );
 
-    XRange = wide;   WRange = XRange >> 1;
-    YRange = high;   HRange = YRange >> 1;
-    Range = MinFun(XRange,YRange);
+    View.fbuf = FBuffer;
+    View.xmax = XRange;
+    View.ymax = YRange;
+    View.yskip = XRange;
 
+    needed = (Long)XRange * YRange * sizeof(Pixel);
+    if( FBuffer && needed > FBufferCap )
+    {   Pixel *nb = (Pixel*)realloc( FBuffer, needed + 4096 );
+        if( nb )
+        {   FBuffer = nb;
+            FBufferCap = needed;
+            memset( FBuffer, 0, needed );
+        }
+    }
+
+    NeedResizeTexture = 1;
     ReDrawFlag |= RFReSize;
 }
 
@@ -226,6 +245,8 @@ static void ProcessEvent( event )
             if( !NucleusViewActive && !AtomViewActive && ShowConsole && !(SDL_GetModState() & KMOD_CTRL) )
             {   size_t len = strlen(CmdInput);
                 if( len == 0 && event->text.text[0] == ' ' )
+                    break;
+                if( ReactionViewActive && (event->text.text[0] == '+' || event->text.text[0] == '-') )
                     break;
                 if( len + strlen(event->text.text) < sizeof(CmdInput) - 1 )
                 {   strcat( CmdInput, event->text.text );
@@ -312,7 +333,39 @@ static void ProcessEvent( event )
                 }
             }
             if( ReactionViewActive )
-            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+            {
+                if( event->key.keysym.sym == SDLK_PLUS || event->key.keysym.sym == SDLK_KP_PLUS ||
+                    event->key.keysym.sym == SDLK_EQUALS || event->key.keysym.sym == SDLK_UP )
+                {   ReactTempC += 50.0;
+                    if( ReactTempC > 2500.0 ) ReactTempC = 2500.0;
+                    ReactPhase = 0.0;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_MINUS || event->key.keysym.sym == SDLK_KP_MINUS ||
+                    event->key.keysym.sym == SDLK_DOWN )
+                {   ReactTempC -= 50.0;
+                    if( ReactTempC < -200.0 ) ReactTempC = -200.0;
+                    ReactPhase = 0.0;
+                    TransferImage();
+                    break;
+                }
+                if( ReactEquilibriumMode && (((SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_p) ||
+                    (!ShowConsole && event->key.keysym.sym == SDLK_p)) )
+                {   if( ReactPressureAtm < 10.0 ) ReactPressureAtm = 50.0;
+                    else if( ReactPressureAtm < 100.0 ) ReactPressureAtm = 200.0;
+                    else ReactPressureAtm = 1.0;
+                    TransferImage();
+                    break;
+                }
+                if( ((SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_k) ||
+                    (!ShowConsole && event->key.keysym.sym == SDLK_k) )
+                {   ReactCatalyst = !ReactCatalyst;
+                    ReactPhase = 0.0;
+                    TransferImage();
+                    break;
+                }
+   if( event->key.keysym.sym == SDLK_ESCAPE )
                 {   ExitSpecial3DView();
                     break;
                 }
@@ -712,13 +765,13 @@ int OpenDisplay( x, y )
 
     GuiWindow = SDL_CreateWindow( "RasMol 2026 (SDL2 64-bit)",
                                SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                               x, y, SDL_WINDOW_RESIZABLE );
+                               x, y, SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED );
     if( !GuiWindow )
     {   SDL_Quit();
         return( 0 );
     }
 
-    Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_ACCELERATED );
+    Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_SOFTWARE );
     if( !Renderer )
         Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_SOFTWARE );
     if( !Renderer )
@@ -748,17 +801,24 @@ int CreateImage()
     if( size < cap ) size = cap;
 
     if( !FBuffer )
-    {   FBuffer = (Pixel*)malloc( size + 64 );
+    {   FBuffer = (Pixel*)malloc( size + 4096 );
         if( !FBuffer ) return( False );
+        FBufferCap = size;
+    } else if( size > FBufferCap )
+    {   Pixel *nb = (Pixel*)realloc( FBuffer, size + 4096 );
+        if( !nb ) return( False );
+        FBuffer = nb;
+        FBufferCap = size;
     }
     memset( FBuffer, 0, size );
+    NeedResizeTexture = 0;
 
     if( !Interactive )
         return( True );
 
-    if( Texture ) SDL_DestroyTexture( Texture );
-    Texture = SDL_CreateTexture( Renderer, SDL_PIXELFORMAT_RGB888,
-                                 SDL_TEXTUREACCESS_STREAMING, XRange, YRange );
+    if( !Texture )
+        Texture = SDL_CreateTexture( Renderer, SDL_PIXELFORMAT_RGB888,
+                                     SDL_TEXTUREACCESS_STREAMING, 3840, 2160 );
     if( !Texture ) return( False );
 
     TransferImage();
@@ -808,23 +868,31 @@ static void Smooth3DCanvas(void)
 
 void TransferImage()
 {
-    int texW, texH;
+    SDL_Rect updRect;
+    int copyW = (XRange > 3840) ? 3840 : XRange;
+    int copyH = (YRange > 2160) ? 2160 : YRange;
 
-    if( !Texture || WindowMinimized ) return;
+    if( !Texture || !FBuffer || WindowMinimized || copyW < 64 || copyH < 64 ) return;
     if( GuiWindow && (SDL_GetWindowFlags(GuiWindow) & SDL_WINDOW_MINIMIZED) ) return;
 
-    if( SDL_QueryTexture(Texture,NULL,NULL,&texW,&texH) ||
-        (texW!=XRange) || (texH!=YRange) )
-        return;
+    if( NeedResizeTexture )
+    {   NeedResizeTexture = 0;
+        memset( FBuffer, 0, (Long)copyW * copyH * sizeof(Pixel) );
+    }
 
     if( AnaglyphMode && !ReactionViewActive && !NucleusViewActive && !AtomViewActive )
         RenderMoleculeAnaglyph();
     Smooth3DCanvas();
     DrawUI();
 
-    SDL_UpdateTexture( Texture, NULL, FBuffer, XRange*sizeof(Pixel) );
+    updRect.x = 0;
+    updRect.y = 0;
+    updRect.w = copyW;
+    updRect.h = copyH;
+
+    SDL_UpdateTexture( Texture, &updRect, FBuffer, XRange * sizeof(Pixel) );
     SDL_RenderClear( Renderer );
-    SDL_RenderCopy( Renderer, Texture, NULL, NULL );
+    SDL_RenderCopy( Renderer, Texture, &updRect, NULL );
     SDL_RenderPresent( Renderer );
 }
 

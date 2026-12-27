@@ -2,6 +2,9 @@
 #include <string.h>
 #include <stdio.h>
 #include "sdl_gui.h"
+int PredictAndSimulateReaction( const char *input );
+extern int PredictBannerActive;
+
 /* Funksjoner i sdl_crystal.c */
 extern int CrystalViewActive;
 extern double CrystalPhase;
@@ -422,13 +425,46 @@ void RunRasMolCmd( const char *cmd )
         TransferImage();
         return;
     }
+    if( !strcmp(cmd, "__PREDICT_3D__") )
+    {   FILE *fp = NULL;
+        char scriptPath[600], choice[160] = "", pyCmd[800];
+        const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
+        GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
+#ifdef _WIN32
+        snprintf( pyCmd, sizeof(pyCmd), "python \"%s\" --predict-builder --lang \"%s\"", scriptPath, lf );
+#else
+        snprintf( pyCmd, sizeof(pyCmd), "python3 \"%s\" --predict-builder --lang \"%s\"", scriptPath, lf );
+#endif
+        fp = popen( pyCmd, "r" );
+        if( fp )
+        {   if( fgets(choice, sizeof(choice), fp) )
+            {   size_t l = strlen(choice);
+                while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') ) choice[--l] = '\0';
+            }
+            pclose( fp );
+        }
+        if( GuiWindow ) SDL_RaiseWindow( GuiWindow );
+        if( choice[0] != '\0' )
+        {   CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0;
+            PredictAndSimulateReaction( choice );
+            TransferImage();
+        }
+        return;
+    }
+    if( !strncasecmp(cmd, "predict ", 8) )
+    {   AddHistory( cmd );
+        CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0;
+        PredictAndSimulateReaction( cmd + 8 );
+        TransferImage();
+        return;
+    }
     if( !strcmp(cmd, "__REACTION_3D__") )
     {   OpenReactionDialog();
         return;
     }
     if( !strncasecmp(cmd, "react ", 6) )
     {   AddHistory( cmd );
-        CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0; StartReactionFromEquation( cmd + 6 );
+        CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0; PredictAndSimulateReaction( cmd + 6 );
         TransferImage();
         return;
     }
@@ -539,6 +575,7 @@ void FillRectBuffer( int x, int y, int w, int h, Pixel col )
     int x2 = x + w;
     int y2 = y + h;
 
+    if( !FBuffer ) return;
     if( x < 0 ) x = 0;
     if( y < 0 ) y = 0;
     if( x2 > XRange ) x2 = XRange;
@@ -546,19 +583,47 @@ void FillRectBuffer( int x, int y, int w, int h, Pixel col )
 
     for( iy = y; iy < y2; iy++ )
     {   Pixel *row = FBuffer + (Long)iy * XRange;
-        short *drow = (View.dbuf && iy < View.ymax && View.yskip > 0)
-                      ? (View.dbuf + (Long)iy * View.yskip) : NULL;
         for( ix = x; ix < x2; ix++ )
-        {   row[ix] = col;
-            if( drow && ix < View.xmax ) drow[ix] = -32000;
-        }
+            row[ix] = col;
     }
 }
 
 void DrawBoldText( int x, int y, const char *text, int col )
 {
+    static short *UITextZBuf = NULL;
+    static Long UITextZCap = 0;
+    Long needed = (Long)XRange * YRange * sizeof(short);
+    short *origDbuf = View.dbuf;
+    Pixel *origFbuf = View.fbuf;
+    int origXmax = View.xmax, origYmax = View.ymax, origYskip = View.yskip;
+
+    if( !FBuffer || !text || !*text || XRange <= 0 || YRange <= 0 ) return;
+    if( needed < (Long)3840 * 2160 * sizeof(short) )
+        needed = (Long)3840 * 2160 * sizeof(short);
+
+    if( !UITextZBuf || needed > UITextZCap )
+    {   short *nb = (short*)realloc( UITextZBuf, needed + 4096 );
+        if( !nb ) return;
+        UITextZBuf = nb;
+        UITextZCap = needed;
+        memset( UITextZBuf, 0, needed );
+    }
+
+    memset( UITextZBuf, 0, (Long)XRange * YRange * sizeof(short) );
+    View.fbuf = FBuffer;
+    View.dbuf = UITextZBuf;
+    View.xmax = XRange;
+    View.ymax = YRange;
+    View.yskip = XRange;
+
     DisplayString( x, y, 32000, (char*)text, col );
     DisplayString( x + 1, y, 32000, (char*)text, col );
+
+    View.dbuf = origDbuf;
+    View.fbuf = origFbuf;
+    View.xmax = origXmax;
+    View.ymax = origYmax;
+    View.yskip = origYskip;
 }
 
 static void DrawMoleculeInfoPanel(void)
@@ -662,11 +727,23 @@ void DrawUI()
     Pixel border   = 0x006C7A96;
 
     if( !FBuffer || XRange < 120 || YRange < 80 ) return;
-    if( !DBuffer )
-    {   Long dsize = (Long)3840 * 2160 * sizeof(short);
-        DBuffer = (short*)malloc( dsize + 64 );
-        if( !DBuffer ) return;
-        memset( DBuffer, 0, dsize );
+    {   static Long DBufferCap = 0;
+        Long reqDSize = (Long)XRange * YRange * sizeof(short);
+        Long minDSize = (Long)3840 * 2160 * sizeof(short);
+        if( reqDSize < minDSize ) reqDSize = minDSize;
+
+        if( !DBuffer )
+        {   DBuffer = (short*)malloc( reqDSize + 4096 );
+            if( !DBuffer ) return;
+            DBufferCap = reqDSize;
+            memset( DBuffer, 0, reqDSize );
+        } else if( reqDSize > DBufferCap )
+        {   short *nd = (short*)realloc( DBuffer, reqDSize + 4096 );
+            if( !nd ) return;
+            DBuffer = nd;
+            DBufferCap = reqDSize;
+            memset( DBuffer, 0, reqDSize );
+        }
     }
     View.fbuf = FBuffer;
     View.dbuf = DBuffer;

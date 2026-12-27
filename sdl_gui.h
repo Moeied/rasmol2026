@@ -55,7 +55,7 @@ typedef struct {
     const char *title;
     int x, w;
     int count;
-    MenuItem items[16];
+    MenuItem items[24];
 } MenuCategory;
 
 /* Delt tilstand mellom SDL-modulene */

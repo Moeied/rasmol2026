@@ -8,10 +8,10 @@
 # backend that replaced x11win.c.
 
 CC = gcc
-CFLAGS = -g -O2 -finline-functions $(shell sdl2-config --cflags) -Wno-old-style-definition -Wno-implicit-function-declaration -Wno-implicit-int -Wno-return-type -Wno-unused-result
+CFLAGS = -g -g -O0 -finline-functions $(shell sdl2-config --cflags) -Wno-old-style-definition -Wno-implicit-function-declaration -Wno-implicit-int -Wno-return-type -Wno-unused-result
 
 # For Debugging use LFLAGS =
-LFLAGS = -s
+LFLAGS =
 
 LIBS = -lm $(shell sdl2-config --libs)
 
@@ -20,7 +20,7 @@ SRCS = rasmol.c molecule.c infile.c transfor.c command.c abstree.c \
        render.c repres.c sdlwin.c pixutils.c outfile.c script.c
 
 OBJS = rasmol.o molecule.o infile.o transfor.o command.o abstree.o \
-       render.o repres.o sdlwin.o sdl_lang.o sdl_ui.o sdl_atom3d.o sdl_anaglyph.o sdl_cif.o sdl_fetch.o sdl_measure.o sdl_reaction.o sdl_enzyme.o sdl_hbonds.o sdl_orbitals.o sdl_funcgroups.o sdl_electrochem.o sdl_crystal.o pixutils.o outfile.o script.o
+       render.o repres.o sdlwin.o sdl_lang.o sdl_ui.o sdl_atom3d.o sdl_anaglyph.o sdl_cif.o sdl_fetch.o sdl_measure.o sdl_reaction.o sdl_enzyme.o sdl_hbonds.o sdl_orbitals.o sdl_funcgroups.o sdl_electrochem.o sdl_crystal.o sdl_predict.o pixutils.o outfile.o script.o
 
 
 rasmol:		$(OBJS)
@@ -121,3 +121,6 @@ sdl_electrochem.o: sdl_electrochem.c sdl_gui.h
 
 sdl_crystal.o: sdl_crystal.c sdl_gui.h
 	$(CC) $(CFLAGS) -c sdl_crystal.c
+
+sdl_predict.o: sdl_predict.c sdl_gui.h
+	$(CC) $(CFLAGS) -c sdl_predict.c

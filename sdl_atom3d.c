@@ -652,3 +652,54 @@ Atom __far *FindClickedAtom( int mx, int my )
     return best;
 }
 
+double GetElementEnegByZ( int z );
+int LookupElementInfo( const char *sym, const char **outSym, double *outEneg )
+{
+    int z;
+    if( !sym || !sym[0] ) return 0;
+    for( z = 1; z < ELEM_TABLE_LEN; z++ )
+    {   if( !strcmp(ElemTable[z].sym, sym) )
+        {   if( outSym ) *outSym = ElemTable[z].sym;
+            if( outEneg ) *outEneg = GetElementEnegByZ(z);
+            return z;
+        }
+    }
+    return 0;
+}
+
+const char *GetElementSymbolByZ( int z )
+{
+    if( z >= 1 && z < ELEM_TABLE_LEN )
+        return ElemTable[z].sym;
+    return "?";
+}
+
+/* Utleder Pauling-elektronegativitet algoritmisk fra periode og valensgruppe (Z) */
+double GetElementEnegByZ( int z )
+{
+    int period, val;
+    double base;
+    if( z <= 0 ) return 1.80;
+    if( z == 1 ) return 2.20;
+    if( z == 2 || z == 10 || z == 18 || z == 36 || z == 54 || z == 86 || z == 118 )
+        return 0.00; /* Edelgasser */
+
+    if( z <= 10 )      { period = 2; val = z - 2; }
+    else if( z <= 18 ) { period = 3; val = z - 10; }
+    else if( z <= 20 ) { period = 4; val = z - 18; }
+    else if( z <= 30 ) { return 1.65 + (z - 21) * 0.03; } /* 3d overgangsmetaller */
+    else if( z <= 36 ) { period = 4; val = z - 28; }
+    else if( z <= 38 ) { period = 5; val = z - 36; }
+    else if( z <= 48 ) { return 1.70 + (z - 39) * 0.04; } /* 4d overgangsmetaller */
+    else if( z <= 54 ) { period = 5; val = z - 46; }
+    else if( z <= 56 ) { period = 6; val = z - 54; }
+    else if( z <= 80 ) { return 1.80 + (z - 71) * 0.07; } /* 5d (inkl. Pt, Au, Hg) */
+    else if( z <= 86 ) { period = 6; val = z - 78; }
+    else               { period = 7; val = 2; }
+
+    /* Hovedgrupper: oker mot hoyre i perioden og avtar nedover i gruppen */
+    base = 0.85 + (double)(val - 1) * 0.45 - (double)(period - 2) * 0.08;
+    if( base < 0.70 ) base = 0.70;
+    if( base > 3.98 ) base = 3.98;
+    return base;
+}
