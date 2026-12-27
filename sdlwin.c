@@ -6,6 +6,42 @@
 
 #define GRAPHICS
 #include "sdl_gui.h"
+/* Funksjoner i sdl_crystal.c */
+extern int CrystalViewActive;
+extern double CrystalPhase;
+extern double CrystalZoom;
+extern double CrystalRotX;
+extern double CrystalRotY;
+extern int CrystalPaused;
+int StartCrystalSimulation( const char *arg );
+void OpenCrystalDialog(void);
+void DrawCrystalSimulator(void);
+
+
+/* Funksjoner i sdl_electrochem.c */
+extern int ElectroViewActive;
+extern double ElectroPhase;
+extern double ElectroZoom;
+extern double ElectroRotX;
+extern double ElectroRotY;
+extern int ElectroPaused;
+int StartElectroSimulation( const char *arg );
+void OpenElectroDialog(void);
+void DrawElectroSimulator(void);
+
+
+/* Funksjoner i sdl_orbitals.c */
+extern int OrbitalViewActive;
+extern double OrbitalPhase;
+extern double OrbitalZoom;
+extern double OrbitalRotX;
+extern double OrbitalRotY;
+extern int OrbitalPaused;
+int StartOrbitalSimulation( const char *arg );
+void OpenOrbitalDialog(void);
+void DrawOrbitalSimulator(void);
+
+
 /* Funksjoner i sdl_enzyme.c */
 extern int EnzymeViewActive;
 extern double EnzymePhase;
@@ -139,6 +175,9 @@ static void ResizeGuiWindow( wide, high )
 static int HeldButton;
 static void ExitSpecial3DView(void)
 {
+    CrystalViewActive = 0;
+    ElectroViewActive = 0;
+    OrbitalViewActive = 0;
     EnzymeViewActive = 0;
     ReactionViewActive = 0;
     NucleusViewActive = 0;
@@ -196,6 +235,63 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_KEYDOWN):
+            if( CrystalViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_F5 ||
+                    ((SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_r) ||
+                    (!ShowConsole && event->key.keysym.sym == SDLK_r) )
+                {   CrystalPhase = 0.0;
+                    CrystalPaused = 0;
+                    break;
+                }
+                if( (!ShowConsole || CmdInput[0] == '\0' || CmdInput[0] == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   CmdInput[0] = '\0';
+                    CrystalPaused = !CrystalPaused;
+                    TransferImage();
+                    break;
+                }
+            }
+            if( ElectroViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_F5 ||
+                    ((SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_r) ||
+                    (!ShowConsole && event->key.keysym.sym == SDLK_r) )
+                {   ElectroPhase = 0.0;
+                    ElectroPaused = 0;
+                    break;
+                }
+                if( (!ShowConsole || CmdInput[0] == '\0' || CmdInput[0] == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   CmdInput[0] = '\0';
+                    ElectroPaused = !ElectroPaused;
+                    TransferImage();
+                    break;
+                }
+            }
+            if( OrbitalViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_F5 ||
+                    ((SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_r) ||
+                    (!ShowConsole && event->key.keysym.sym == SDLK_r) )
+                {   OrbitalPhase = 0.0;
+                    OrbitalPaused = 0;
+                    break;
+                }
+                if( (!ShowConsole || CmdInput[0] == '\0' || CmdInput[0] == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   CmdInput[0] = '\0';
+                    OrbitalPaused = !OrbitalPaused;
+                    TransferImage();
+                    break;
+                }
+            }
             if( EnzymeViewActive )
             {   if( event->key.keysym.sym == SDLK_ESCAPE )
                 {   ExitSpecial3DView();
@@ -308,6 +404,33 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
+            if( CrystalViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                CrystalZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( CrystalZoom < 0.35 ) CrystalZoom = 0.35;
+                if( CrystalZoom > 4.00 ) CrystalZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( ElectroViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                ElectroZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( ElectroZoom < 0.35 ) ElectroZoom = 0.35;
+                if( ElectroZoom > 4.00 ) ElectroZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( OrbitalViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                OrbitalZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( OrbitalZoom < 0.35 ) OrbitalZoom = 0.35;
+                if( OrbitalZoom > 4.00 ) OrbitalZoom = 4.00;
+                TransferImage();
+                break;
+            }
             if( EnzymeViewActive && event->wheel.y != 0 )
             {   int wy = event->wheel.y;
                 if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
@@ -363,6 +486,30 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
+            if( CrystalViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   CrystalRotY += (event->motion.x - PointX) * 0.012;
+                CrystalRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( ElectroViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   ElectroRotY += (event->motion.x - PointX) * 0.012;
+                ElectroRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( OrbitalViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   OrbitalRotY += (event->motion.x - PointX) * 0.012;
+                OrbitalRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
             if( EnzymeViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
             {   EnzymeRotY += (event->motion.x - PointX) * 0.012;
                 EnzymeRotX += (event->motion.y - PointY) * 0.012;
@@ -387,7 +534,7 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
-            if( !EnzymeViewActive && !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
+            if( !CrystalViewActive && !ElectroViewActive && !OrbitalViewActive && !EnzymeViewActive && !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
                 if( !IsClose(event->motion.x,InitX) || !IsClose(event->motion.y,InitY) )
                 {   int dx = event->motion.x - PointX;
                     if( (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) && dx != 0 )
@@ -400,7 +547,7 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_MOUSEBUTTONUP):
-            if( EnzymeViewActive || ReactionViewActive || NucleusViewActive )
+            if( CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive )
                 break;
             if( AtomViewActive )
             {   int dx = event->button.x - LastNucCX;
@@ -487,14 +634,20 @@ int FetchEvent( wait )
         return( 0 );
     }
 
-    if( EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
+    if( CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
     {   if( SDL_WaitEventTimeout(&event, 16) )
             ProcessEvent( &event );
         while( SDL_PollEvent(&event) )
             ProcessEvent( &event );
 
-        if( EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
-        {   if( EnzymeViewActive )
+        if( CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
+        {   if( CrystalViewActive )
+            {   if( !CrystalPaused ) CrystalPhase += 0.035;
+            } else if( ElectroViewActive )
+            {   if( !ElectroPaused ) ElectroPhase += 0.035;
+            } else if( OrbitalViewActive )
+            {   if( !OrbitalPaused ) OrbitalPhase += 0.035;
+            } else if( EnzymeViewActive )
             {   if( !EnzymePaused ) EnzymePhase += 0.035;
             } else if( ReactionViewActive )
             {   if( !ReactPaused ) ReactPhase += 0.035;
@@ -618,7 +771,7 @@ static void Smooth3DCanvas(void)
     int botY = ShowConsole ? (YRange - CMD_H) : YRange;
     int x, y;
 
-    if( !FBuffer || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive ) return;
+    if( !FBuffer || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive ) return;
     if( XRange < 64 || (botY - topY) < 64 ) return;
 
     for( y = topY + 1; y < botY - 1; y++ )

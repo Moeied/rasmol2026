@@ -2,6 +2,54 @@
 #include <string.h>
 #include <stdio.h>
 #include "sdl_gui.h"
+/* Funksjoner i sdl_crystal.c */
+extern int CrystalViewActive;
+extern double CrystalPhase;
+extern double CrystalZoom;
+extern double CrystalRotX;
+extern double CrystalRotY;
+extern int CrystalPaused;
+int StartCrystalSimulation( const char *arg );
+void OpenCrystalDialog(void);
+void DrawCrystalSimulator(void);
+
+
+/* Funksjoner i sdl_electrochem.c */
+extern int ElectroViewActive;
+extern double ElectroPhase;
+extern double ElectroZoom;
+extern double ElectroRotX;
+extern double ElectroRotY;
+extern int ElectroPaused;
+int StartElectroSimulation( const char *arg );
+void OpenElectroDialog(void);
+void DrawElectroSimulator(void);
+
+
+/* Funksjoner i sdl_funcgroups.c */
+extern int ShowFuncGroupsOverlay;
+void ToggleFuncGroupsMode( int chiralOnly );
+void DrawFuncGroupsOverlay(void);
+
+
+/* Funksjoner i sdl_orbitals.c */
+extern int OrbitalViewActive;
+extern double OrbitalPhase;
+extern double OrbitalZoom;
+extern double OrbitalRotX;
+extern double OrbitalRotY;
+extern int OrbitalPaused;
+int StartOrbitalSimulation( const char *arg );
+void OpenOrbitalDialog(void);
+void DrawOrbitalSimulator(void);
+
+
+/* Funksjoner i sdl_hbonds.c */
+extern int ShowHBondsOverlay;
+void ToggleHBondsMode( int ligandOnly );
+void DrawHBondsOverlay(void);
+
+
 /* Funksjoner i sdl_enzyme.c */
 extern int EnzymeViewActive;
 extern double EnzymePhase;
@@ -103,9 +151,13 @@ static void OpenPDBDialog()
         SDL_RaiseWindow( GuiWindow );
 
     if( path[0] != '\0' )
-    {   strncpy( CurLine, "zap", MAXLINELEN - 1 );
+    {   ShowFuncGroupsOverlay = 0;
+        ShowHBondsOverlay = 0;
+        strncpy( CurLine, "zap", MAXLINELEN - 1 );
         CurLine[MAXLINELEN - 1] = '\0';
         ExecuteCommand();
+        if( FBuffer )
+            memset( FBuffer, 0, (Long)XRange * YRange * sizeof(Pixel) );
 
         size_t plen = strlen(path);
         if( plen > 4 && !strcasecmp(path + plen - 4, ".cif") )
@@ -239,7 +291,7 @@ void RunRasMolCmd( const char *cmd )
         size_t plen = strlen( path );
         if( plen > 4 && !strcasecmp(path + plen - 4, ".cif") )
         {   AddHistory( cmd );
-            AtomViewActive = 0; NucleusViewActive = 0; ReactionViewActive = 0; EnzymeViewActive = 0;
+            AtomViewActive = 0; NucleusViewActive = 0; ReactionViewActive = 0; EnzymeViewActive = 0; OrbitalViewActive = 0; ElectroViewActive = 0; CrystalViewActive = 0;
             if( LoadCIFFile(path) )
                 snprintf( CmdStatus, sizeof(CmdStatus), "CIF: %s", path );
             else
@@ -258,6 +310,99 @@ void RunRasMolCmd( const char *cmd )
         else if( !strcmp(cmd, "__DISP_RIBBONS__") )  ExecSingleCmd( "ribbons" );
         else if( !strcmp(cmd, "__DISP_CARTOONS__") ) ExecSingleCmd( "cartoons" );
         ReDrawFlag |= RFRefresh;
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__TOGGLE_FUNCGROUPS__") || !strcasecmp(cmd, "groups") )
+    {   if( cmd[0] != '_' ) AddHistory( cmd );
+        ToggleFuncGroupsMode( 0 );
+        TransferImage();
+        return;
+    }
+    if( !strcasecmp(cmd, "groups chiral") || !strcasecmp(cmd, "chiral") )
+    {   AddHistory( cmd );
+        ToggleFuncGroupsMode( 1 );
+        TransferImage();
+        return;
+    }
+    if( !strcasecmp(cmd, "groups off") )
+    {   AddHistory( cmd );
+        ShowFuncGroupsOverlay = 1;
+        ToggleFuncGroupsMode( 0 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__TOGGLE_HBONDS__") || !strcasecmp(cmd, "hbonds") )
+    {   if( cmd[0] != '_' ) AddHistory( cmd );
+        ToggleHBondsMode( 0 );
+        TransferImage();
+        return;
+    }
+    if( !strcasecmp(cmd, "hbonds on") )
+    {   AddHistory( cmd );
+        ShowHBondsOverlay = 0;
+        ToggleHBondsMode( 0 );
+        TransferImage();
+        return;
+    }
+    if( !strcasecmp(cmd, "hbonds off") )
+    {   AddHistory( cmd );
+        ShowHBondsOverlay = 1;
+        ToggleHBondsMode( 0 );
+        TransferImage();
+        return;
+    }
+    if( !strcasecmp(cmd, "hbonds ligand") )
+    {   AddHistory( cmd );
+        ToggleHBondsMode( 1 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__CRYSTAL_3D__") )
+    {   OpenCrystalDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "crystal") || !strcasecmp(cmd, "lattice") )
+    {   AddHistory( cmd );
+        StartCrystalSimulation( "nacl" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "crystal ", 8) )
+    {   AddHistory( cmd );
+        StartCrystalSimulation( cmd + 8 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__ELECTRO_3D__") )
+    {   OpenElectroDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "electrochem") || !strcasecmp(cmd, "redox") )
+    {   AddHistory( cmd );
+        StartElectroSimulation( "daniell" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "electrochem ", 12) )
+    {   AddHistory( cmd );
+        StartElectroSimulation( cmd + 12 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__ORBITALS_3D__") )
+    {   OpenOrbitalDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "orbital") || !strcasecmp(cmd, "orbitals") )
+    {   AddHistory( cmd );
+        StartOrbitalSimulation( "sp3" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "orbital ", 8) )
+    {   AddHistory( cmd );
+        StartOrbitalSimulation( cmd + 8 );
         TransferImage();
         return;
     }
@@ -283,7 +428,7 @@ void RunRasMolCmd( const char *cmd )
     }
     if( !strncasecmp(cmd, "react ", 6) )
     {   AddHistory( cmd );
-        EnzymeViewActive = 0; StartReactionFromEquation( cmd + 6 );
+        CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0; StartReactionFromEquation( cmd + 6 );
         TransferImage();
         return;
     }
@@ -480,6 +625,33 @@ static void DrawMoleculeInfoPanel(void)
     SetFontSize( oldFont );
 }
 
+static int IsMenuItemEnabled( int menuIdx, int itemIdx )
+{
+    int inSpecialView = (AtomViewActive || NucleusViewActive || ReactionViewActive ||
+                         EnzymeViewActive || OrbitalViewActive || ElectroViewActive || CrystalViewActive);
+    const char *cmd = Menus[menuIdx].items[itemIdx].cmd;
+
+    /* Display (1) og Colours (2) gjelder kun 3D-molekylvisning med innlastet molekyl */
+    if( menuIdx == 1 || menuIdx == 2 )
+        return (!inSpecialView && Database != NULL);
+
+    /* File (0): Close Molecule og Save PNG krever innlastet molekyl (eller aktiv visning for PNG) */
+    if( menuIdx == 0 )
+    {   if( !strcmp(cmd, "zap") )
+            return (!inSpecialView && Database != NULL);
+        if( !strcmp(cmd, "__SAVE_PNG__") )
+            return (Database != NULL || inSpecialView);
+    }
+
+    /* Options (3): Molecule Info krever innlastet molekyl og vanlig molekylvisning */
+    if( menuIdx == 3 )
+    {   if( !strcmp(cmd, "__TOGGLE_MOLINFO__") )
+            return (!inSpecialView && Database != NULL);
+    }
+
+    return 1;
+}
+
 void DrawUI()
 {
     int i, j;
@@ -506,7 +678,13 @@ void DrawUI()
     Lut[0] = 0x00000000; Lut[1] = 0x00404040;
     Lut[2] = 0x00808080; Lut[3] = 0x00C4C4C4; Lut[4] = 0x00FFFFFF;
 
-    if( EnzymeViewActive )
+    if( CrystalViewActive )
+    {   DrawCrystalSimulator();
+    } else if( ElectroViewActive )
+    {   DrawElectroSimulator();
+    } else if( OrbitalViewActive )
+    {   DrawOrbitalSimulator();
+    } else if( EnzymeViewActive )
     {   DrawEnzymeSimulator();
     } else if( ReactionViewActive )
     {   DrawReactionSimulator();
@@ -518,7 +696,9 @@ void DrawUI()
         else DrawAtomInspector();
     }
     else
-    {   DrawMeasurementsOverlay();
+    {   DrawHBondsOverlay();
+        DrawFuncGroupsOverlay();
+        DrawMeasurementsOverlay();
         DrawMoleculeInfoPanel();
     }
 
@@ -557,7 +737,8 @@ void DrawUI()
 
         for( j = 0; j < m->count; j++ )
         {   int iy = MENU_H + 3 + j * itemH;
-            DrawBoldText( dropX + 10, iy + 18, m->items[j].label, 4 );
+            int textCol = IsMenuItemEnabled( ActiveMenu, j ) ? 4 : 2;
+            DrawBoldText( dropX + 10, iy + 18, m->items[j].label, textCol );
         }
     }
 
@@ -602,6 +783,10 @@ int HandleUIClick( int mx, int my )
         if( mx >= dropX && mx < dropX + dropW &&
             my >= MENU_H && my < MENU_H + dropH )
         {   int idx = (my - (MENU_H + 3)) / itemH;
+            if( idx >= 0 && idx < m->count && !IsMenuItemEnabled( ActiveMenu, idx ) )
+            {   TransferImage();
+                return 1;
+            }
             ActiveMenu = -1;
             if( idx >= 0 && idx < m->count )
                 RunRasMolCmd( m->items[idx].cmd );

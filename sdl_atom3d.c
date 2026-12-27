@@ -296,6 +296,26 @@ void DrawAtomInspector()
             PutPixelSafe( cx + (int)(rx * persp), cy + (int)(ry * persp), ringCol );
         }
 
+        /* Tegn navn pa elektronskallet og underorbitalene (f.eks. K (1s), L (2s 2p), M (3s 3p 3d)) */
+        {   static const char *shellNames[7] = {
+                "K (1s)",
+                "L (2s 2p)",
+                "M (3s 3p 3d)",
+                "N (4s 4p 4d 4f)",
+                "O (5s 5p 5d 5f)",
+                "P (6s 6p 6d)",
+                "Q (7s 7p)"
+            };
+            double lx, ly, lz, lpersp;
+            char sLbl[40];
+            Rotate3D( 0.0, -r, 0.0, tiltX, 0.25, tiltZ, &lx, &ly, &lz );
+            Rotate3D( lx, ly, lz, AtomRotX, AtomRotY, 0.0, &lx, &ly, &lz );
+            lpersp = fov / (fov + lz);
+            snprintf( sLbl, sizeof(sLbl), "%s [%de-]", (s < 7) ? shellNames[s] : "Shell", shells[s] );
+            SetFontSize( 9 );
+            DrawBoldText( cx + (int)(lx * lpersp) - 18, cy + (int)(ly * lpersp) - 6, sLbl, 4 );
+        }
+
         for( e = 0; e < shells[s] && numSpheres < 300; e++ )
         {   double angle = AtomPhase * speed + (2.0 * 3.14159265358979 * e) / shells[s] + s * 0.8;
             double x0 = cos(angle) * r;

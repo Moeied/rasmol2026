@@ -509,13 +509,165 @@ def run_enzyme_builder(lang):
             font=("Sans", 10)
         ).pack(anchor="w", padx=24, pady=4)
 
+    custom_var = tk.StringVar(value="")
+    cf = tk.Frame(root, bg="#0f172a")
+    cf.pack(fill="x", padx=24, pady=(8, 2))
+    tk.Label(cf, text="Or enter custom molecule (e.g. H2O, NH3, BF3, CO2, CCl4):",
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    tk.Entry(cf, textvariable=custom_var, bg="#1e293b", fg="#38bdf8",
+             insertbackground="#ffffff", font=("Monospace", 10)).pack(fill="x", pady=3)
+
     def submit():
-        print(choice_var.get())
+        val = custom_var.get().strip()
+        print(val if val else choice_var.get())
         root.destroy()
 
     tk.Button(
         root, text=tr(lang, 119, "Start 3D Enzyme Simulation"), command=submit,
         bg="#d97706", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=16)
+
+    root.mainloop()
+
+
+def run_orbital_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 142, "3D Orbital & Hybridization Simulator"))
+    root.geometry("560x375")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="sp3")
+
+    tk.Label(
+        root,
+        text=tr(lang, 143, "Choose hybridization or molecule:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        ("sp3 — Methane (CH4, Tetrahedral 109.5 deg, 4 sigma)", "sp3"),
+        ("sp2 — Ethene (C2H4, Trigonal Planar 120 deg, 5 sigma + 1 pi)", "sp2"),
+        ("sp — Ethyne (C2H2, Linear 180 deg, 3 sigma + 2 pi)", "sp"),
+        ("Aromatic Ring — Benzene (C6H6, Delocalized Pi Cloud)", "benzene"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=5)
+
+    def submit():
+        print(choice_var.get())
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 144, "Start 3D Orbital View"), command=submit,
+        bg="#10b981", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=16)
+
+    root.mainloop()
+
+
+def run_electro_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 163, "3D Electrochemistry & Redox Cell Simulator"))
+    root.geometry("580x350")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="daniell")
+
+    tk.Label(
+        root,
+        text=tr(lang, 164, "Choose electrochemical cell:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        ("Galvanic Cell (Daniell): Zn(s) + Cu2+(aq) -> Zn2+(aq) + Cu(s) [+1.10 V]", "daniell"),
+        ("Water Electrolysis: 2 H2O(l) -> 2 H2(g) + O2(g) [External DC > 1.23 V]", "electrolysis"),
+        ("Lithium-Ion Battery (Discharge): LiC6 + CoO2 -> C6 + LiCoO2 [3.70 V]", "liion"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=6)
+
+    el_custom = tk.StringVar(value="")
+    ecf = tk.Frame(root, bg="#0f172a")
+    ecf.pack(fill="x", padx=24, pady=(6, 2))
+    tk.Label(ecf, text="Or enter custom redox cell (e.g. Mg | Mg2+ || Ag+ | Ag  or  Fe Cu):",
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    tk.Entry(ecf, textvariable=el_custom, bg="#1e293b", fg="#facc15",
+             insertbackground="#ffffff", font=("Monospace", 10)).pack(fill="x", pady=3)
+
+    def submit():
+        val = el_custom.get().strip()
+        print(val if val else choice_var.get())
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 165, "Start 3D Electrochemistry"), command=submit,
+        bg="#eab308", fg="#0f172a", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=16)
+
+    root.mainloop()
+
+
+def run_crystal_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 174, "3D Crystal Lattice & Unit Cell Simulator"))
+    root.geometry("580x375")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="nacl")
+
+    tk.Label(
+        root,
+        text=tr(lang, 175, "Choose crystal structure:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        ("Ionic Crystal — Sodium Chloride (NaCl, FCC 6:6 Coordination)", "nacl"),
+        ("Covalent Network — Diamond (sp3 Tetrahedral Carbon, 109.5 deg)", "diamond"),
+        ("Layered Crystal — Graphite (sp2 Hexagonal Sheets + Pi Electrons)", "graphite"),
+        ("Molecular Crystal — Hexagonal Ice Ih (Open H-Bonded H2O Lattice)", "ice"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=5)
+
+    cr_custom = tk.StringVar(value="")
+    ccf = tk.Frame(root, bg="#0f172a")
+    ccf.pack(fill="x", padx=24, pady=(6, 2))
+    tk.Label(ccf, text="Or enter custom crystal (e.g. KBr, MgO, LiF, Si, Ge):",
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    tk.Entry(ccf, textvariable=cr_custom, bg="#1e293b", fg="#38bdf8",
+             insertbackground="#ffffff", font=("Monospace", 10)).pack(fill="x", pady=3)
+
+    def submit():
+        val = cr_custom.get().strip()
+        print(val if val else choice_var.get())
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 176, "Start 3D Crystal Lattice"), command=submit,
+        bg="#0284c7", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
     ).pack(fill="x", padx=16, pady=16)
 
     root.mainloop()
@@ -539,6 +691,12 @@ if __name__ == "__main__":
         run_reaction_builder(lang_dict)
     elif "--enzyme-builder" in sys.argv:
         run_enzyme_builder(lang_dict)
+    elif "--orbital-builder" in sys.argv:
+        run_orbital_builder(lang_dict)
+    elif "--electro-builder" in sys.argv:
+        run_electro_builder(lang_dict)
+    elif "--crystal-builder" in sys.argv:
+        run_crystal_builder(lang_dict)
     else:
         topics = parse_rasmol_hlp(find_help_file(), lang_dict)
         root = tk.Tk()

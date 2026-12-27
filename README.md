@@ -62,6 +62,28 @@ The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palet
 
 ---
 
+### H. Hydrogen Bonds, Salt Bridges & Metal Coordination (`sdl_hbonds.c`)
+* **Automatic 3D Interaction Detection:** Toggle via **Display → H-Bonds & Interactions** or run `hbonds` / `hbonds ligand` in the console.
+* **Color-Coded 3D Dashed Lines:** Detects **hydrogen bonds** ($2.45	ext{--}3.45	ext{ \AA}$, light blue), electrostatic **salt bridges** between `Lys`/`Arg`/`His` and `Asp`/`Glu` ($\le 4.0	ext{ \AA}$, yellow), and **metal coordination** for `Fe`, `Zn`, `Mg`, `Ca`, `Cu`, and `Mn` ($1.75	ext{--}2.75	ext{ \AA}$, magenta), with a live count legend in the bottom-left corner.
+
+### I. 3D Orbitals & Hybridization Simulator (`sdl_orbitals.c` & `sdl_atom3d.c`)
+* **3-Phase Orbital Hybridization:** Launch via **Options → 3D Orbitals & Hybridization...** or run `orbital <molecule>` (supports `sp3`, `sp2`, `sp`, `benzene`, as well as custom molecules like `H2O`, `NH3`, `BF3`, `CO2`, and `CCl4`).
+* **Labeled Orbitals & Shells:** Displays orbital names directly on each 3D lobe (`2s`, `2px`, `1 sp3`, `2 sp3 (LP)`, `1 sp2`, `2py (pi)`, `2pz (pi)`) as well as shell/subshell labels (`K (1s)`, `L (2s 2p)`, `M (3s 3p 3d)`, `N (4s 4p 4d 4f)`) on every ring in the 3D Atom Inspector.
+
+### J. Functional Groups & Chiral Center Analyzer (`sdl_funcgroups.c`)
+* **Organic & Biochemistry Highlighting:** Toggle via **Colours → Functional Groups & Chiral** or run `groups` / `chiral` in the console.
+* **3D Markers & Live Counts:** Highlights **carboxyl/carbonyl** (`-COOH`/`C=O`, red), **amino** (`-NH2`/`-NH3+`, blue), **hydroxyl/thiol** (`-OH`/`-SH`, green), **aromatic rings** (purple), **phosphate groups** (`-PO4`, orange), and **chiral centers** (yellow 3D stars on asymmetric $sp^3$ carbons).
+
+### K. 3D Electrochemistry & Redox Cell Simulator (`sdl_electrochem.c`)
+* **Interactive Half-Cells & External Circuit:** Launch via **Options → 3D Electrochemistry & Redox...** or run `electrochem <cell>` (`daniell`, `electrolysis`, `liion`, or custom redox couples such as `electrochem Mg | Mg2+ || Ag+ | Ag` with automatic standard cell potential $E^\circ$ calculation).
+* **Real-Time Particle Flow:** Animates oxidation at the anode, electron flow through the external wire, reduction at the cathode, ion migration across the salt bridge, and $	ext{H}_2$/$	ext{O}_2$ gas evolution.
+
+### L. 3D Crystal Lattices & Unit Cells (`sdl_crystal.c`)
+* **Solid-State Chemistry Visualizer:** Launch via **Options → 3D Crystal Lattices & Unit Cells...** or run `crystal <material>` (`nacl`, `diamond`, `graphite`, `ice`, or custom crystals like `MgO`, `KBr`, `LiF`, `Si`, and `Ge`).
+* **Unit Cell & Bonding Detail:** Renders a 3D unit cell wireframe, thermal lattice vibrations, ionic/covalent/hydrogen bonds, and delocalized $\pi$-electrons moving across hexagonal graphite sheets.
+
+---
+
 ## 3. Project Structure
 
 | File / Directory | Description |
@@ -153,5 +175,5 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 1. Copy `Languages/english.lang` to e.g. `Languages/deutsch.lang`.
 2. Update line `0=` to the language name displayed in the menu (e.g., `0=Deutsch`).
-3. Translate the text after `=` on lines `1` through `133` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
+3. Translate the text after `=` on lines `1` through `182` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
 4. Restart RasMol—the new language will automatically appear under **Language** in the top menu bar.
