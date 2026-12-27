@@ -4,14 +4,20 @@
 #include <ctype.h>
 #include <math.h>
 #include "sdl_gui.h"
+extern void ResetAll3DViews(void);
 extern double ReactTempC;
 extern int ReactCatalyst;
 extern double ReactBaseEa;
 extern double ReactDeltaH;
 extern int PredictBannerActive;
 extern int PredictHasLimiting;
-extern char PredictLimitingInfo[160];
+extern char PredictLimitingInfo[200];
+extern char PredictReactantMassLine[200];
+extern char PredictYieldLine[200];
+extern char PredictExcessLine[200];
 extern int PredictWillReact;
+extern int PredictNeverReacts;
+extern char PredictAlternative[160];
 extern char PredictEquation[160];
 extern char PredictConditions[160];
 extern char PredictTimeEst[128];
@@ -557,8 +563,24 @@ int StartReactionFromEquation( const char *eq )
     }
 
     if( ParseAndLayoutSide( leftSide, 0, 0 ) <= 0 )
-    {   snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(115), eq );
-        return 0;
+    {   /* Fallback: fjern tall/enheter som '8g ' foran atomene og prov igjen */
+        char cleanLeft[128] = "";
+        const char *cp = leftSide;
+        int cj = 0;
+        while( *cp && cj < 120 )
+        {   if( isdigit((unsigned char)*cp) )
+            {   while( isdigit((unsigned char)*cp) || *cp == '.' || *cp == ',' ) cp++;
+                if( (*cp == 'g' || *cp == 'G') && !isalpha((unsigned char)cp[1]) ) cp++;
+                else if( !strncasecmp(cp, "mol", 3) && !isalpha((unsigned char)cp[3]) ) cp += 3;
+                while( *cp == ' ' ) cp++;
+            }
+            if( *cp ) cleanLeft[cj++] = *cp++;
+        }
+        cleanLeft[cj] = '\0';
+        if( ParseAndLayoutSide( cleanLeft, 0, 0 ) <= 0 )
+        {   snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(115), eq );
+            return 0;
+        }
     }
 
     if( !rightSide[0] || !ParseAndLayoutSide( rightSide, 1, 1 ) )
@@ -585,8 +607,7 @@ int StartReactionFromEquation( const char *eq )
     ReactRotX = 0.25;
     ReactRotY = 0.0;
     ReactPaused = 0;
-    NucleusViewActive = 0;
-    AtomViewActive = 0;
+    ResetAll3DViews();
     ReactionViewActive = 1;
     ActiveMenu = -1;
 
@@ -715,7 +736,7 @@ void DrawReactionSimulator(void)
 
     {   double effEa = ReactCatalyst ? (ReactBaseEa * 0.45) : ReactBaseEa;
         double availEnergy = 18.0 + (ReactTempC + 273.15) * 0.14;
-        int barrierBlocked = (PredictBannerActive && !PredictWillReact) || (availEnergy < effEa);
+        int barrierBlocked = (PredictBannerActive && PredictNeverReacts) || (PredictBannerActive && !PredictWillReact && availEnergy < effEa) || (availEnergy < effEa);
         if( barrierBlocked )
         {   /* Molekylene naermer seg energibarrieren og spretter tilbake uten a reagere */
             double bounce = sin( fmin(1.0, ReactPhase / 12.0) * 3.14159265 ) * 0.46;
@@ -891,10 +912,10 @@ void DrawReactionSimulator(void)
     /* Vis prediksjonskort oppe til hoyre nar PredictAndSimulateReaction() ble brukt */
     if( PredictBannerActive )
     {   int boxW = 475;
-        int boxH = PredictHasLimiting ? 134 : 114;
+        int boxH = (PredictHasLimiting || PredictAlternative[0]) ? 136 : 114;
         int bx = XRange - boxW - 14;
         int by = topY + 12;
-        Pixel hdrCol = PredictWillReact ? 0x0010B981 : 0x00EF4444;
+        Pixel hdrCol = PredictWillReact ? 0x0010B981 : (PredictNeverReacts ? 0x00EF4444 : 0x00F59E0B);
         char l1[64], l2[64], l3[64], l4[64];
 
         if( bx > 180 )
@@ -905,7 +926,7 @@ void DrawReactionSimulator(void)
             FillRectBuffer( bx + boxW - 1, by, 1, boxH, 0x00334155 );
 
             SetFontSize( 10 );
-            DrawBoldText( bx + 10, by + 18, PredictWillReact ? TR(187) : TR(188), 4 );
+            DrawBoldText( bx + 10, by + 18, PredictWillReact ? TR(187) : (PredictNeverReacts ? TR(212) : TR(211)), 4 );
             snprintf( l1, sizeof(l1), "%s %s", TR(189), PredictEquation );
             snprintf( l2, sizeof(l2), "%s %s", TR(190), PredictConditions );
             snprintf( l3, sizeof(l3), "%s %s", TR(191), PredictTimeEst );
@@ -917,7 +938,26 @@ void DrawReactionSimulator(void)
             DrawBoldText( bx + 10, by + 98, l4, 4 );
             if( PredictHasLimiting )
                 DrawBoldText( bx + 10, by + 118, PredictLimitingInfo, 4 );
+            else if( PredictAlternative[0] )
+                DrawBoldText( bx + 10, by + 118, PredictAlternative, 4 );
         }
+    /* Eget kort for reell mengdeberegning (gram, mol, teoretisk utbytte og overskudd) oppe til venstre */
+    if( PredictBannerActive && PredictReactantMassLine[0] != '\0' )
+    {   int mx = 16;
+        int my = topY + 54;
+        int mw = 475;
+        int mh = 76;
+        FillRectBuffer( mx, my, mw, mh, 0x000F172A );
+        FillRectBuffer( mx, my, mw, 3, 0x0038BDF8 );
+        FillRectBuffer( mx, my + mh - 1, mw, 1, 0x00334155 );
+        FillRectBuffer( mx, my, 1, mh, 0x00334155 );
+        FillRectBuffer( mx + mw - 1, my, 1, mh, 0x00334155 );
+
+        SetFontSize( 10 );
+        DrawBoldText( mx + 10, my + 20, PredictReactantMassLine, 4 );
+        DrawBoldText( mx + 10, my + 42, PredictYieldLine, 4 );
+        DrawBoldText( mx + 10, my + 64, PredictExcessLine, 4 );
+    }
     }
 
     /* Tegn Energidiagram (Ea og dH) + Temperatur- og Katalysatorstatus nederst til hoyre */

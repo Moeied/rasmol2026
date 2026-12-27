@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <math.h>
 #include "sdl_gui.h"
+extern void ResetAll3DViews(void);
 
 extern int OrbitalViewActive;
 extern int EnzymeViewActive;
@@ -132,11 +133,7 @@ int StartElectroSimulation( const char *arg )
     ElectroRotX = 0.20;
     ElectroRotY = 0.0;
     ElectroPaused = 0;
-    OrbitalViewActive = 0;
-    EnzymeViewActive = 0;
-    ReactionViewActive = 0;
-    NucleusViewActive = 0;
-    AtomViewActive = 0;
+    ResetAll3DViews();
     ElectroViewActive = 1;
     ActiveMenu = -1;
 

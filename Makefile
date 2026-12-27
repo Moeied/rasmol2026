@@ -20,7 +20,7 @@ SRCS = rasmol.c molecule.c infile.c transfor.c command.c abstree.c \
        render.c repres.c sdlwin.c pixutils.c outfile.c script.c
 
 OBJS = rasmol.o molecule.o infile.o transfor.o command.o abstree.o \
-       render.o repres.o sdlwin.o sdl_lang.o sdl_ui.o sdl_atom3d.o sdl_anaglyph.o sdl_cif.o sdl_fetch.o sdl_measure.o sdl_reaction.o sdl_enzyme.o sdl_hbonds.o sdl_orbitals.o sdl_funcgroups.o sdl_electrochem.o sdl_crystal.o sdl_predict.o pixutils.o outfile.o script.o
+       render.o repres.o sdlwin.o sdl_lang.o sdl_ui.o sdl_atom3d.o sdl_anaglyph.o sdl_cif.o sdl_fetch.o sdl_measure.o sdl_reaction.o sdl_enzyme.o sdl_hbonds.o sdl_orbitals.o sdl_funcgroups.o sdl_electrochem.o sdl_crystal.o sdl_predict.o sdl_titration.o sdl_irspec.o pixutils.o outfile.o script.o
 
 
 rasmol:		$(OBJS)
@@ -124,3 +124,9 @@ sdl_crystal.o: sdl_crystal.c sdl_gui.h
 
 sdl_predict.o: sdl_predict.c sdl_gui.h
 	$(CC) $(CFLAGS) -c sdl_predict.c
+
+sdl_titration.o: sdl_titration.c sdl_gui.h
+	$(CC) $(CFLAGS) -c sdl_titration.c
+
+sdl_irspec.o: sdl_irspec.c sdl_gui.h
+	$(CC) $(CFLAGS) -c sdl_irspec.c

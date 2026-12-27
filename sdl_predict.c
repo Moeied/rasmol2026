@@ -7,6 +7,7 @@
 extern int LookupElementInfo( const char *sym, const char **outSym, double *outEneg );
 extern const char *GetElementSymbolByZ( int z );
 extern double GetElementEnegByZ( int z );
+extern double GetElementMassByZ( int z );
 
 
 extern int ReactionViewActive;
@@ -21,7 +22,14 @@ char PredictTimeEst[128] = "";
 char PredictMechanism[160] = "";
 
 int PredictHasLimiting = 0;
-char PredictLimitingInfo[160] = "";
+
+int PredictNeverReacts = 0;
+char PredictAlternative[160] = "";
+
+char PredictLimitingInfo[200] = "";
+char PredictReactantMassLine[200] = "";
+char PredictYieldLine[200] = "";
+char PredictExcessLine[200] = "";
 
 
 double ReactTempC = 25.0;
@@ -32,7 +40,12 @@ double ReactDeltaH = -120.0;
 
 typedef struct {
     char raw[48];
+    char formulaOnly[48];
     int coeff;
+    double userAmount;
+    int amountUnit;
+    double molarMass;
+    double moles;
     int elemZ[12];
     int elemCnt[12];
     int numElems;
@@ -84,9 +97,33 @@ static int IsNonMetalZ( int z )
 }
 
 /* Parser en kjemisk formel (f.eks. "2HCl", "CH4", "Fe2O3", "NaOH") uten hardkoding */
+static double ComputeFormulaMolarMass( const char *formula )
+{
+    const char *p = formula;
+    double m = 0.0;
+    while( *p && isdigit((unsigned char)*p) ) p++;
+    while( *p )
+    {   char sym[4] = {0};
+        int cnt = 0, z;
+        while( *p && isspace((unsigned char)*p) ) p++;
+        if( !*p ) break;
+        if( !isupper((unsigned char)*p) ) break;
+        sym[0] = *p++;
+        if( islower((unsigned char)*p) ) sym[1] = *p++;
+        while( isdigit((unsigned char)*p) )
+            cnt = cnt * 10 + (*p++ - '0');
+        if( cnt <= 0 ) cnt = 1;
+        z = LookupElemZ( sym );
+        if( z > 0 ) m += GetElementMassByZ( z ) * (double)cnt;
+    }
+    return (m > 0.0) ? m : 1.0;
+}
+
 static int ParseChemSpecies( const char *tok, ChemSpecies *sp )
 {
     const char *p = tok;
+    double val = 0.0;
+
     memset( sp, 0, sizeof(*sp) );
     while( *p && isspace((unsigned char)*p) ) p++;
     if( !*p ) return 0;
@@ -97,11 +134,40 @@ static int ParseChemSpecies( const char *tok, ChemSpecies *sp )
             sp->raw[--rl] = '\0';
     }
     sp->coeff = 1;
+
     if( isdigit((unsigned char)*p) )
-    {   sp->coeff = 0;
+    {   double intPart = 0.0, fracPart = 0.0, fracDiv = 1.0;
+        const char *u;
         while( isdigit((unsigned char)*p) )
-            sp->coeff = sp->coeff * 10 + (*p++ - '0');
-        if( sp->coeff <= 0 ) sp->coeff = 1;
+            intPart = intPart * 10.0 + (*p++ - '0');
+        if( *p == '.' || *p == ',' )
+        {   p++;
+            while( isdigit((unsigned char)*p) )
+            {   fracPart = fracPart * 10.0 + (*p++ - '0');
+                fracDiv *= 10.0;
+            }
+        }
+        val = intPart + (fracPart / fracDiv);
+        u = p;
+        while( *u && isspace((unsigned char)*u) ) u++;
+        if( !strncasecmp(u, "mol", 3) && !isalpha((unsigned char)u[3]) )
+        {   sp->amountUnit = 2;
+            sp->userAmount = val;
+            p = u + 3;
+        } else if( (*u == 'g' || *u == 'G') && !isalpha((unsigned char)u[1]) )
+        {   sp->amountUnit = 1;
+            sp->userAmount = val;
+            p = u + 1;
+        } else
+        {   sp->coeff = (int)(val + 0.5);
+            if( sp->coeff <= 0 ) sp->coeff = 1;
+        }
+    }
+    while( *p && isspace((unsigned char)*p) ) p++;
+    strncpy( sp->formulaOnly, p, sizeof(sp->formulaOnly) - 1 );
+    {   size_t fl = strlen(sp->formulaOnly);
+        while( fl > 0 && isspace((unsigned char)sp->formulaOnly[fl - 1]) )
+            sp->formulaOnly[--fl] = '\0';
     }
 
     while( *p )
@@ -130,6 +196,18 @@ static int ParseChemSpecies( const char *tok, ChemSpecies *sp )
             sp->elemZ[idx] = z;
         }
         sp->elemCnt[idx] += cnt;
+    }
+    if( sp->numElems > 0 )
+    {   int k;
+        sp->molarMass = 0.0;
+        for( k = 0; k < sp->numElems; k++ )
+            sp->molarMass += GetElementMassByZ( sp->elemZ[k] ) * (double)sp->elemCnt[k];
+        if( sp->amountUnit == 1 )
+            sp->moles = sp->userAmount / fmax( 1e-6, sp->molarMass );
+        else if( sp->amountUnit == 2 )
+            sp->moles = sp->userAmount;
+        else
+            sp->moles = (double)sp->coeff;
     }
     return (sp->numElems > 0);
 }
@@ -215,6 +293,85 @@ static void BuildLimitingReactionEquation(
     }
 }
 
+static void ComputeMassStoichiometry(
+    const ChemSpecies *sp1, const char *sym1, int s1Stoich,
+    const ChemSpecies *sp2, const char *sym2, int s2Stoich,
+    int p1Stoich, const char *p1Sym,
+    int p2Stoich, const char *p2Sym,
+    int *outVizC1, int *outVizC2 )
+{
+    double n1 = sp1->moles * ((sp1->numElems == 1 && sp1->amountUnit > 0) ? (double)sp1->elemCnt[0] : 1.0);
+    double n2 = sp2->moles * ((sp2->numElems == 1 && sp2->amountUnit > 0) ? (double)sp2->elemCnt[0] : 1.0);
+    double rxExt1 = n1 / (double)s1Stoich;
+    double rxExt2 = n2 / (double)s2Stoich;
+    double rxExt = (rxExt1 < rxExt2) ? rxExt1 : rxExt2;
+    double mP1 = ComputeFormulaMolarMass( p1Sym );
+    double nP1 = rxExt * (double)p1Stoich;
+    double gP1 = nP1 * mP1;
+    int limIs1 = (rxExt1 <= rxExt2 + 1e-9);
+    const char *limSym = limIs1 ? sym1 : sym2;
+    const char *excSym = limIs1 ? sym2 : sym1;
+    double excMol = limIs1 ? (n2 - rxExt * s2Stoich) : (n1 - rxExt * s1Stoich);
+    double excMolarMass = limIs1 ? (sp2->molarMass / ((sp2->numElems == 1 && sp2->amountUnit > 0) ? sp2->elemCnt[0] : 1.0)) : (sp1->molarMass / ((sp1->numElems == 1 && sp1->amountUnit > 0) ? sp1->elemCnt[0] : 1.0));
+    double excGrams = excMol * excMolarMass;
+
+    if( sp1->amountUnit == 0 && sp2->amountUnit == 0 )
+        return;
+
+    PredictHasLimiting = 1;
+    snprintf( PredictReactantMassLine, sizeof(PredictReactantMassLine),
+              "%s: %.2fg (%.3f mol, M=%.1f) | %s: %.2fg (%.3f mol, M=%.1f)",
+              sym1, n1 * sp1->molarMass, n1, sp1->molarMass,
+              sym2, n2 * sp2->molarMass, n2, sp2->molarMass );
+
+    if( p2Sym && p2Sym[0] && p2Stoich > 0 )
+    {   double mP2 = ComputeFormulaMolarMass( p2Sym );
+        double gP2 = rxExt * (double)p2Stoich * mP2;
+        snprintf( PredictYieldLine, sizeof(PredictYieldLine),
+                  "Limiting: %s  ->  Yield: %.2f g %s + %.2f g %s",
+                  limSym, gP1, p1Sym, gP2, p2Sym );
+    } else
+    {   snprintf( PredictYieldLine, sizeof(PredictYieldLine),
+                  "Limiting: %s  ->  Yield: %.2f g %s (%.3f mol)",
+                  limSym, gP1, p1Sym, nP1 );
+    }
+
+    if( excGrams > 0.005 )
+        snprintf( PredictExcessLine, sizeof(PredictExcessLine),
+                  "Excess remaining: %.2f g %s (%.3f mol unreacted)",
+                  excGrams, excSym, excMol );
+    else
+        snprintf( PredictExcessLine, sizeof(PredictExcessLine),
+                  "Excess remaining: 0.00 g (Stoichiometrically exact)" );
+
+    if( p2Sym && p2Sym[0] && p2Stoich > 0 )
+    {   double mP2 = ComputeFormulaMolarMass( p2Sym );
+        double gP2 = rxExt * (double)p2Stoich * mP2;
+        if( excGrams > 0.005 )
+            snprintf( PredictLimitingInfo, sizeof(PredictLimitingInfo),
+                      "Lim: %s | Yield: %.2fg %s + %.2fg %s | Excess: %.2fg %s",
+                      limSym, gP1, p1Sym, gP2, p2Sym, excGrams, excSym );
+        else
+            snprintf( PredictLimitingInfo, sizeof(PredictLimitingInfo),
+                      "Stoich. exact | Yield: %.2fg %s + %.2fg %s (%.3f mol)",
+                      gP1, p1Sym, gP2, p2Sym, nP1 );
+    } else
+    {   if( excGrams > 0.005 )
+            snprintf( PredictLimitingInfo, sizeof(PredictLimitingInfo),
+                      "Lim: %s | Yield: %.2fg %s (%.3f mol) | Excess: %.2fg %s",
+                      limSym, gP1, p1Sym, nP1, excGrams, excSym );
+        else
+            snprintf( PredictLimitingInfo, sizeof(PredictLimitingInfo),
+                      "Stoich. exact | Yield: %.2fg %s (%.3f mol)",
+                      gP1, p1Sym, nP1 );
+    }
+
+    if( outVizC1 && outVizC2 )
+    {   *outVizC1 = s1Stoich + ((excGrams > 0.01 && !limIs1) ? 1 : 0);
+        *outVizC2 = s2Stoich + ((excGrams > 0.01 &&  limIs1) ? 1 : 0);
+    }
+}
+
 int PredictAndSimulateReaction( const char *input )
 {
     char buf[256];
@@ -249,21 +406,28 @@ int PredictAndSimulateReaction( const char *input )
 
     PredictBannerActive = 1;
     PredictWillReact = 1;
+    PredictNeverReacts = 0;
+    PredictAlternative[0] = '\0';
     PredictHasLimiting = 0;
     PredictLimitingInfo[0] = '\0';
+    PredictReactantMassLine[0] = '\0';
+    PredictYieldLine[0] = '\0';
+    PredictExcessLine[0] = '\0';
     ReactCatalyst = 0;
     ReactTempC = 25.0;
-    ReactBaseEa = 25.0;
+    ReactBaseEa = 14.0;
     ReactDeltaH = -150.0;
 
     /* Regel 1: Edelgass-sjekk (fullt valensskall -> ingen reaksjon) */
     for( i = 0; i < nR; i++ )
     {   if( r[i].numElems == 1 && IsNobleGasZ( r[i].elemZ[0] ) )
         {   PredictWillReact = 0;
-            snprintf( PredictEquation, sizeof(PredictEquation), "%s -> No Reaction (Inert Noble Gas)", input );
-            snprintf( PredictConditions, sizeof(PredictConditions), "Any standard T/P (Full valence shell)" );
-            snprintf( PredictTimeEst, sizeof(PredictTimeEst), "Infinite (No reaction)" );
-            snprintf( PredictMechanism, sizeof(PredictMechanism), "%s has a complete octet/duet", GetElementSymbolByZ(r[i].elemZ[0]) );
+            PredictNeverReacts = 1;
+            snprintf( PredictEquation, sizeof(PredictEquation), "%s -> NEVER REACTS (Inert Noble Gas)", input );
+            snprintf( PredictConditions, sizeof(PredictConditions), "No T, P, pH, or catalyst can force bonding" );
+            snprintf( PredictTimeEst, sizeof(PredictTimeEst), "Never (Complete valence shell)" );
+            snprintf( PredictMechanism, sizeof(PredictMechanism), "%s has a closed octet/duet", GetElementSymbolByZ(r[i].elemZ[0]) );
+            snprintf( PredictAlternative, sizeof(PredictAlternative), "%s", TR(215) );
             StartReactionFromEquation( input );
             PredictBannerActive = 1;
             snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(188), PredictEquation );
@@ -279,7 +443,7 @@ int PredictAndSimulateReaction( const char *input )
             snprintf( PredictConditions, sizeof(PredictConditions), "25 C, 1 atm (Spontaneous covalent pairing)" );
             snprintf( PredictTimeEst, sizeof(PredictTimeEst), "< 1 ms (Instantaneous)" );
             snprintf( PredictMechanism, sizeof(PredictMechanism), "Covalent radical recombination" );
-            StartReactionFromEquation( PredictEquation );
+            if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
             PredictBannerActive = 1;
             return 1;
         } else if( r[0].numElems >= 2 )
@@ -291,7 +455,7 @@ int PredictAndSimulateReaction( const char *input )
             snprintf( PredictConditions, sizeof(PredictConditions), "Thermal decomposition (> 450 C) or Electrolysis" );
             snprintf( PredictTimeEst, sizeof(PredictTimeEst), "Seconds to minutes at high T" );
             snprintf( PredictMechanism, sizeof(PredictMechanism), "Endothermic bond cleavage" );
-            StartReactionFromEquation( PredictEquation );
+            if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
             PredictBannerActive = 1;
             return 1;
         }
@@ -316,18 +480,20 @@ int PredictAndSimulateReaction( const char *input )
             int cCO2 = x * mult;
             int cH2O = (y * mult) / 2;
             char orgStrip[48];
-            const char *p = r[idxOrg].raw;
-            while( isdigit((unsigned char)*p) ) p++;
-            strncpy( orgStrip, p, sizeof(orgStrip) - 1 );
+            strncpy( orgStrip, r[idxOrg].formulaOnly, sizeof(orgStrip) - 1 );
             orgStrip[sizeof(orgStrip) - 1] = '\0';
 
             char simEq[128];
             int uOrg = r[idxOrg].coeff;
             int uO2  = r[idxO2].coeff;
             if( uOrg == 1 && uO2 == 1 ) { uOrg = cOrg; uO2 = cO2; }
+            if( r[idxOrg].amountUnit > 0 || r[idxO2].amountUnit > 0 )
+                ComputeMassStoichiometry( &r[idxOrg], orgStrip, cOrg, &r[idxO2], "O2", cO2, cCO2, "CO2", cH2O, "H2O", &uOrg, &uO2 );
             BuildLimitingReactionEquation( uOrg, orgStrip, cOrg, uO2, "O2", cO2,
                                            cCO2, "CO2", cH2O, "H2O",
                                            simEq, sizeof(simEq), PredictEquation, sizeof(PredictEquation) );
+            if( r[idxOrg].amountUnit > 0 || r[idxO2].amountUnit > 0 )
+                ComputeMassStoichiometry( &r[idxOrg], orgStrip, cOrg, &r[idxO2], "O2", cO2, cCO2, "CO2", cH2O, "H2O", NULL, NULL );
 
             ReactTempC = 550.0; ReactBaseEa = 95.0; ReactDeltaH = -890.0;
             snprintf( PredictConditions, sizeof(PredictConditions), "Ignition spark / > 500 C, 1 atm O2 (Exothermic)" );
@@ -411,7 +577,7 @@ int PredictAndSimulateReaction( const char *input )
                         snprintf( PredictMechanism, sizeof(PredictMechanism), "Catalytic addition across unsaturated C-C bond" );
                     }
 
-                    StartReactionFromEquation( PredictEquation );
+                    if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
                     PredictBannerActive = 1;
                     return 1;
                 }
@@ -435,7 +601,7 @@ int PredictAndSimulateReaction( const char *input )
                 snprintf( PredictConditions, sizeof(PredictConditions), "20 - 25 C, Aqueous solution (1 atm)" );
                 snprintf( PredictTimeEst, sizeof(PredictTimeEst), "~ 1 ns (Diffusion-controlled proton transfer)" );
                 snprintf( PredictMechanism, sizeof(PredictMechanism), "Acid-base neutralization (H+ + OH- -> H2O)" );
-                StartReactionFromEquation( PredictEquation );
+                if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
                 PredictBannerActive = 1;
                 return 1;
             }
@@ -453,16 +619,26 @@ int PredictAndSimulateReaction( const char *input )
             double chi2 = GetElementEnegByZ(zM2);
 
             if( chi1 >= chi2 )
-            {   /* M1 er mer edelt / mer elektronegativt enn M2 -> ingen spontan fortrengning */
-                PredictWillReact = 0;
-                snprintf( PredictEquation, sizeof(PredictEquation), "%s + %s -> No Reaction (chi(%s)=%.2f >= chi(%s)=%.2f)",
-                          GetElementSymbolByZ(zM1), r[cIdx].raw,
-                          GetElementSymbolByZ(zM1), chi1, GetElementSymbolByZ(zM2), chi2 );
-                snprintf( PredictConditions, sizeof(PredictConditions), "25 C, 1 atm (Thermodynamically unfavorable, dG > 0)" );
-                snprintf( PredictTimeEst, sizeof(PredictTimeEst), "No spontaneous reaction" );
-                snprintf( PredictMechanism, sizeof(PredictMechanism), "%s cannot reduce %s ions",
-                          GetElementSymbolByZ(zM1), GetElementSymbolByZ(zM2) );
-                StartReactionFromEquation( input );
+            {   PredictWillReact = 0;
+                PredictNeverReacts = 0;
+                ReactTempC = 25.0; ReactBaseEa = 175.0; ReactDeltaH = +85.0;
+                snprintf( PredictEquation, sizeof(PredictEquation), "%s + %s -> No reaction at 25 C (dG > 0)",
+                          GetElementSymbolByZ(zM1), r[cIdx].raw );
+                snprintf( PredictConditions, sizeof(PredictConditions), "Requires oxidizing acid (Aqua Regia) or > +1.5V electrolysis" );
+                snprintf( PredictTimeEst, sizeof(PredictTimeEst), "Minutes in hot Aqua Regia / Instant with DC voltage" );
+                snprintf( PredictMechanism, sizeof(PredictMechanism), "%s is nobler than %s (chi %.2f >= %.2f)",
+                          GetElementSymbolByZ(zM1), GetElementSymbolByZ(zM2), chi1, chi2 );
+                snprintf( PredictAlternative, sizeof(PredictAlternative), "%s Aqua Regia (3HCl+HNO3) / T>90C / Electrolysis", TR(213) );
+                {   char potEq[128], potSalt[32];
+                    int q1 = GetValenceElectrons(zM1), qX = 8 - GetValenceElectrons(zX);
+                    int g = GcdInt(q1, qX);
+                    FormatFormula( zM1, qX / g, zX, q1 / g, potSalt, sizeof(potSalt) );
+                    if( zM2 == 1 )
+                        snprintf( potEq, sizeof(potEq), "%s + %d%s -> %s + H2", GetElementSymbolByZ(zM1), q1 / g, r[cIdx].raw, potSalt );
+                    else
+                        snprintf( potEq, sizeof(potEq), "%s + %s -> %s + %s", GetElementSymbolByZ(zM1), r[cIdx].raw, potSalt, GetElementSymbolByZ(zM2) );
+                    StartReactionFromEquation( potEq );
+                }
                 PredictBannerActive = 1;
                 snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(188), PredictEquation );
                 return 1;
@@ -477,18 +653,22 @@ int PredictAndSimulateReaction( const char *input )
                     int uM = r[mIdx].coeff, uC = r[cIdx].coeff;
                     while( isdigit((unsigned char)*pComp) ) pComp++;
                     if( uM == 1 && uC == 1 ) { uM = 1; uC = (zM2 == 1) ? nX : 1; }
+                    if( r[mIdx].amountUnit > 0 || r[cIdx].amountUnit > 0 )
+                        ComputeMassStoichiometry( &r[mIdx], GetElementSymbolByZ(zM1), 1, &r[cIdx], pComp, (zM2 == 1) ? nX : 1, 1, prodSalt, 1, (zM2 == 1) ? "H2" : GetElementSymbolByZ(zM2), &uM, &uC );
                     BuildLimitingReactionEquation( uM, GetElementSymbolByZ(zM1), 1,
                                                    uC, pComp, (zM2 == 1) ? nX : 1,
                                                    1, prodSalt,
                                                    1, (zM2 == 1) ? "H2" : GetElementSymbolByZ(zM2),
                                                    PredictEquation, sizeof(PredictEquation),
                                                    PredictEquation, sizeof(PredictEquation) );
+                    if( r[mIdx].amountUnit > 0 || r[cIdx].amountUnit > 0 )
+                        ComputeMassStoichiometry( &r[mIdx], GetElementSymbolByZ(zM1), 1, &r[cIdx], pComp, (zM2 == 1) ? nX : 1, 1, prodSalt, 1, (zM2 == 1) ? "H2" : GetElementSymbolByZ(zM2), NULL, NULL );
                 }
 
                 snprintf( PredictConditions, sizeof(PredictConditions), "20 - 25 C, Aqueous solution (1 atm)" );
                 snprintf( PredictTimeEst, sizeof(PredictTimeEst), (chi2 - chi1 > 0.8) ? "Seconds (Rapid)" : "Minutes (Moderate)" );
                 snprintf( PredictMechanism, sizeof(PredictMechanism), "Single-displacement redox (%s oxidized)", GetElementSymbolByZ(zM1) );
-                StartReactionFromEquation( PredictEquation );
+                if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
                 PredictBannerActive = 1;
                 return 1;
             }
@@ -502,15 +682,22 @@ int PredictAndSimulateReaction( const char *input )
             int metB = !IsNonMetalZ(zB);
 
             if( metA && metB )
-            {   PredictWillReact = 0;
-snprintf( PredictEquation, sizeof(PredictEquation), "%s + %s -> No Ionic/Covalent Bond (Metallic Alloy Only)",
-GetElementSymbolByZ(zA), GetElementSymbolByZ(zB) );
-snprintf( PredictConditions, sizeof(PredictConditions), "Melting point > 600 C for metallic alloy" );
-snprintf( PredictTimeEst, sizeof(PredictTimeEst), "No chemical reaction at 25 C" );
-snprintf( PredictMechanism, sizeof(PredictMechanism), "Both elements are electron donors" );
-snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(188), PredictEquation );
-return 1;
-}
+            {   char alloyEq[128];
+                PredictWillReact = 0;
+                PredictNeverReacts = 0;
+                ReactTempC = 25.0; ReactBaseEa = 140.0; ReactDeltaH = +15.0;
+                snprintf( PredictEquation, sizeof(PredictEquation), "%s + %s -> No bond at 25 C (Forms Alloy if melted)",
+                          GetElementSymbolByZ(zA), GetElementSymbolByZ(zB) );
+                snprintf( PredictConditions, sizeof(PredictConditions), "Requires smelting at T > 800 C in inert atmosphere" );
+                snprintf( PredictTimeEst, sizeof(PredictTimeEst), "Minutes upon melting (Metallic bonding)" );
+                snprintf( PredictMechanism, sizeof(PredictMechanism), "Both %s and %s are electron donors", GetElementSymbolByZ(zA), GetElementSymbolByZ(zB) );
+                snprintf( PredictAlternative, sizeof(PredictAlternative), "%s Heat above melting point (T > 800 C) for alloy", TR(213) );
+                snprintf( alloyEq, sizeof(alloyEq), "%s + %s -> %s%s", GetElementSymbolByZ(zA), GetElementSymbolByZ(zB), GetElementSymbolByZ(zA), GetElementSymbolByZ(zB) );
+                StartReactionFromEquation( alloyEq );
+                PredictBannerActive = 1;
+                snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(211), PredictEquation );
+                return 1;
+            }
 /* Sorter slik at kation / minst elektronegativt grunnstoff star forst */
 if( metB || (!metA && GetElementEnegByZ(zB) < GetElementEnegByZ(zA)) )
 {   int tmp = zA; zA = zB; zB = tmp; }
@@ -524,18 +711,25 @@ int subB = valA / g;
 char prod[32];
 double dChi = fabs( GetElementEnegByZ(zB) - GetElementEnegByZ(zA) );
 FormatFormula( zA, subA, zB, subB, prod, sizeof(prod) );
-if( subA > 1 && subB > 1 )
-snprintf( PredictEquation, sizeof(PredictEquation), "%d%s + %d%s -> %s",
-subA, GetElementSymbolByZ(zA), subB, GetElementSymbolByZ(zB), prod );
-else if( subA > 1 )
-snprintf( PredictEquation, sizeof(PredictEquation), "%d%s + %s -> %s",
-subA, GetElementSymbolByZ(zA), GetElementSymbolByZ(zB), prod );
-else if( subB > 1 )
-snprintf( PredictEquation, sizeof(PredictEquation), "%s + %d%s -> %s",
-GetElementSymbolByZ(zA), subB, GetElementSymbolByZ(zB), prod );
-else
-snprintf( PredictEquation, sizeof(PredictEquation), "%s + %s -> %s",
-GetElementSymbolByZ(zA), GetElementSymbolByZ(zB), prod );
+            {   int idxA = (r[0].elemZ[0] == zA) ? 0 : 1;
+                int idxB = 1 - idxA;
+                int uA = r[idxA].coeff * r[idxA].elemCnt[0];
+                int uB = r[idxB].coeff * r[idxB].elemCnt[0];
+                if( uA == 1 && uB == 1 ) { uA = subA; uB = subB; }
+                if( r[idxA].amountUnit > 0 || r[idxB].amountUnit > 0 )
+                    ComputeMassStoichiometry( &r[idxA], GetElementSymbolByZ(zA), subA,
+                                              &r[idxB], GetElementSymbolByZ(zB), subB,
+                                              1, prod, 0, "", &uA, &uB );
+                BuildLimitingReactionEquation( uA, GetElementSymbolByZ(zA), subA,
+                                               uB, GetElementSymbolByZ(zB), subB,
+                                               1, prod, 0, "",
+                                               PredictEquation, sizeof(PredictEquation),
+                                               PredictEquation, sizeof(PredictEquation) );
+                if( r[idxA].amountUnit > 0 || r[idxB].amountUnit > 0 )
+                    ComputeMassStoichiometry( &r[idxA], GetElementSymbolByZ(zA), subA,
+                                              &r[idxB], GetElementSymbolByZ(zB), subB,
+                                              1, prod, 0, "", NULL, NULL );
+            }
 if( dChi >= 1.70 )
 {   snprintf( PredictConditions, sizeof(PredictConditions), "20 - 25 C, 1 atm (Exothermic ionic synthesis)" );
 snprintf( PredictTimeEst, sizeof(PredictTimeEst), "< 1 ms (Instantaneous electron transfer)" );
@@ -549,8 +743,12 @@ snprintf( PredictMechanism, sizeof(PredictMechanism), "Catalytic covalent synthe
 snprintf( PredictTimeEst, sizeof(PredictTimeEst), "1 - 100 ms (Covalent bond formation)" );
 snprintf( PredictMechanism, sizeof(PredictMechanism), "Covalent electron-pair sharing (dChi = %.2f)", dChi );
 }
-StartReactionFromEquation( PredictEquation );
+if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
 PredictBannerActive = 1;
+if( PredictYieldLine[0] != '\0' )
+    snprintf( CmdStatus, sizeof(CmdStatus), "%s  |  %s", PredictEquation, PredictYieldLine );
+else
+    snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(187), PredictEquation );
 return 1;
 }
 }

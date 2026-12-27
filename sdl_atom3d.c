@@ -703,3 +703,10 @@ double GetElementEnegByZ( int z )
     if( base > 3.98 ) base = 3.98;
     return base;
 }
+
+double GetElementMassByZ( int z )
+{
+    if( z >= 1 && z < ELEM_TABLE_LEN && ElemTable[z].mass )
+        return atof( ElemTable[z].mass );
+    return 1.0;
+}

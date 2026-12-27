@@ -560,8 +560,17 @@ def run_orbital_builder(lang):
             font=("Sans", 10)
         ).pack(anchor="w", padx=24, pady=5)
 
+    custom_var = tk.StringVar(value="")
+    cf = tk.Frame(root, bg="#0f172a")
+    cf.pack(fill="x", padx=24, pady=(8, 2))
+    tk.Label(cf, text="Or enter any chemical formula (e.g. CH3COOH, C2H4, NH3, CH3NH2, HCl):",
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    tk.Entry(cf, textvariable=custom_var, bg="#1e293b", fg="#38bdf8",
+             insertbackground="#ffffff", font=("Monospace", 10)).pack(fill="x", pady=3)
+
     def submit():
-        print(choice_var.get())
+        val = custom_var.get().strip()
+        print(val if val else choice_var.get())
         root.destroy()
 
     tk.Button(
@@ -575,7 +584,7 @@ def run_orbital_builder(lang):
 def run_electro_builder(lang):
     root = tk.Tk()
     root.title(tr(lang, 163, "3D Electrochemistry & Redox Cell Simulator"))
-    root.geometry("580x350")
+    root.geometry("580x415")
     root.configure(bg="#0f172a")
     root.attributes("-topmost", True)
 
@@ -719,6 +728,111 @@ def run_predict_builder(lang):
 
     root.mainloop()
 
+
+def run_titration_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 217, "3D Acid-Base Titration Lab & pH Curve"))
+    root.geometry("580x415")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="hcl")
+
+    tk.Label(
+        root,
+        text=tr(lang, 218, "Choose acid-base system (or enter custom):"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        ("Strong Acid + Strong Base: HCl + NaOH (Eq. pH 7.00)", "hcl"),
+        ("Weak Acid + Strong Base: CH3COOH + NaOH (Buffer pKa 4.76, Eq. pH 8.72)", "ch3cooh"),
+        ("Diprotic Acid + Strong Base: H2SO4 + NaOH (Veq = 50.0 mL)", "h2so4"),
+        ("Weak Base + Strong Acid: NH3 + HCl (Buffer pKb 4.75, Eq. pH 5.28)", "nh3"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=4)
+
+    custom_var = tk.StringVar(value="")
+    cf = tk.Frame(root, bg="#0f172a")
+    cf.pack(fill="x", padx=24, pady=(6, 2))
+    tk.Label(cf, text="Or enter custom equation (e.g. HNO3 + KOH):",
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    tk.Entry(cf, textvariable=custom_var, bg="#1e293b", fg="#ec4899",
+             insertbackground="#ffffff", font=("Monospace", 10)).pack(fill="x", pady=3)
+
+    def submit():
+        val = custom_var.get().strip()
+        print(val if val else choice_var.get())
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 219, "Start 3D Titration"), command=submit,
+        bg="#ec4899", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=12)
+
+    root.mainloop()
+
+
+def run_ir_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 229, "3D IR Spectroscopy & Molecular Vibrations"))
+    root.geometry("580x415")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="h2o")
+
+    tk.Label(
+        root,
+        text=tr(lang, 230, "Choose molecule for IR vibrational analysis:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        ("Water (H2O) - Symmetric/Asymmetric O-H Stretch & Bending", "h2o"),
+        ("Carbon Dioxide (CO2) - IR-Active vs IR-Inactive Modes", "co2"),
+        ("Ethanol (CH3CH2OH) - Broad O-H Stretch (3350 cm-1) & C-O", "ethanol"),
+        ("Acetone (CH3COCH3) - Sharp C=O Carbonyl Peak (1715 cm-1)", "acetone"),
+        (tr(lang, 238, "Loaded Molecule (PDB Functional Groups)"), "pdb"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=4)
+
+    custom_var = tk.StringVar(value="")
+    cf = tk.Frame(root, bg="#0f172a")
+    cf.pack(fill="x", padx=24, pady=(8, 2))
+    tk.Label(cf, text="Or enter any chemical formula (e.g. CH3COOH, C2H4, NH3, CH3NH2, HCl):",
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    entry = tk.Entry(cf, textvariable=custom_var, bg="#1e293b", fg="#38bdf8",
+                     insertbackground="#ffffff", font=("Monospace", 10))
+    entry.pack(fill="x", pady=3)
+    entry.bind("<Return>", lambda e: submit())
+
+    def submit():
+        val = custom_var.get().strip()
+        print(val if val else choice_var.get())
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 231, "Start 3D IR Spectroscopy"), command=submit,
+        bg="#0284c7", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=14)
+
+    root.mainloop()
+
 if __name__ == "__main__":
     lang_file = "english.lang"
     if "--lang" in sys.argv:
@@ -746,6 +860,10 @@ if __name__ == "__main__":
         run_crystal_builder(lang_dict)
     elif "--predict-builder" in sys.argv:
         run_predict_builder(lang_dict)
+    elif "--titration-builder" in sys.argv:
+        run_titration_builder(lang_dict)
+    elif "--ir-builder" in sys.argv:
+        run_ir_builder(lang_dict)
     else:
         topics = parse_rasmol_hlp(find_help_file(), lang_dict)
         root = tk.Tk()

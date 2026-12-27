@@ -2,6 +2,29 @@
 #include <string.h>
 #include <stdio.h>
 #include "sdl_gui.h"
+extern int IRSpecViewActive;
+extern double IRSpecPhase;
+extern double IRSpecZoom;
+extern double IRSpecRotX;
+extern double IRSpecRotY;
+extern int IRSpecPaused;
+extern int IRSpecSelectedPeak;
+int StartIRSpecSimulation( const char *arg );
+void OpenIRSpecDialog(void);
+void DrawIRSpecSimulator(void);
+
+extern int TitrationViewActive;
+extern double TitrationPhase;
+extern double TitrationZoom;
+extern double TitrationRotX;
+extern double TitrationRotY;
+extern int TitrationPaused;
+extern double TitrationVolAdded;
+extern int TitrationIndicator;
+int StartTitrationSimulation( const char *arg );
+void OpenTitrationDialog(void);
+void DrawTitrationSimulator(void);
+
 int PredictAndSimulateReaction( const char *input );
 extern int PredictBannerActive;
 
@@ -83,6 +106,7 @@ extern char DataFileName[];
 int ActiveMenu = -1;
 int ShowConsole = 1;
 int ShowMolInfo = 1;
+int ShowCommandHelpOverlay = 0;
 int AutoRotate = 1;
 int AutoDir = 1;
 char CmdInput[256] = "";
@@ -280,6 +304,20 @@ static void ResetDisplayLayers(void)
     ExecSingleCmd( "cartoons off" );
 }
 
+
+void ResetAll3DViews(void)
+{
+    AtomViewActive = 0;
+    NucleusViewActive = 0;
+    ReactionViewActive = 0;
+    EnzymeViewActive = 0;
+    OrbitalViewActive = 0;
+    ElectroViewActive = 0;
+    CrystalViewActive = 0;
+    TitrationViewActive = 0;
+    IRSpecViewActive = 0;
+}
+
 void RunRasMolCmd( const char *cmd )
 {
     if( !cmd || !*cmd ) return;
@@ -294,7 +332,7 @@ void RunRasMolCmd( const char *cmd )
         size_t plen = strlen( path );
         if( plen > 4 && !strcasecmp(path + plen - 4, ".cif") )
         {   AddHistory( cmd );
-            AtomViewActive = 0; NucleusViewActive = 0; ReactionViewActive = 0; EnzymeViewActive = 0; OrbitalViewActive = 0; ElectroViewActive = 0; CrystalViewActive = 0;
+            AtomViewActive = 0; NucleusViewActive = 0; ReactionViewActive = 0; EnzymeViewActive = 0; OrbitalViewActive = 0; ElectroViewActive = 0; TitrationViewActive = 0; CrystalViewActive = 0;
             if( LoadCIFFile(path) )
                 snprintf( CmdStatus, sizeof(CmdStatus), "CIF: %s", path );
             else
@@ -361,8 +399,48 @@ void RunRasMolCmd( const char *cmd )
         TransferImage();
         return;
     }
+    if( !strcasecmp(cmd, "help") || !strcasecmp(cmd, "commands") || !strcmp(cmd, "?") )
+    {   AddHistory( cmd );
+        ShowCommandHelpOverlay = !ShowCommandHelpOverlay;
+        snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(239) );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__IRSPEC_3D__") )
+    {   ResetAll3DViews();
+        OpenIRSpecDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "ir") || !strcasecmp(cmd, "irspec") )
+    {   AddHistory( cmd );
+        StartIRSpecSimulation( "h2o" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "ir ", 3) )
+    {   AddHistory( cmd );
+        StartIRSpecSimulation( cmd + 3 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__TITRATION_3D__") )
+    {   ResetAll3DViews();   OpenTitrationDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "titrate") || !strcasecmp(cmd, "titration") )
+    {   AddHistory( cmd );
+        StartTitrationSimulation( "hcl" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "titrate ", 8) )
+    {   AddHistory( cmd );
+        StartTitrationSimulation( cmd + 8 );
+        TransferImage();
+        return;
+    }
     if( !strcmp(cmd, "__CRYSTAL_3D__") )
-    {   OpenCrystalDialog();
+    {   ResetAll3DViews();   OpenCrystalDialog();
         return;
     }
     if( !strcasecmp(cmd, "crystal") || !strcasecmp(cmd, "lattice") )
@@ -378,7 +456,7 @@ void RunRasMolCmd( const char *cmd )
         return;
     }
     if( !strcmp(cmd, "__ELECTRO_3D__") )
-    {   OpenElectroDialog();
+    {   ResetAll3DViews();   OpenElectroDialog();
         return;
     }
     if( !strcasecmp(cmd, "electrochem") || !strcasecmp(cmd, "redox") )
@@ -394,7 +472,7 @@ void RunRasMolCmd( const char *cmd )
         return;
     }
     if( !strcmp(cmd, "__ORBITALS_3D__") )
-    {   OpenOrbitalDialog();
+    {   ResetAll3DViews();   OpenOrbitalDialog();
         return;
     }
     if( !strcasecmp(cmd, "orbital") || !strcasecmp(cmd, "orbitals") )
@@ -410,7 +488,7 @@ void RunRasMolCmd( const char *cmd )
         return;
     }
     if( !strcmp(cmd, "__ENZYME_3D__") )
-    {   OpenEnzymeDialog();
+    {   ResetAll3DViews();   OpenEnzymeDialog();
         return;
     }
     if( !strcasecmp(cmd, "enzyme") )
@@ -426,7 +504,7 @@ void RunRasMolCmd( const char *cmd )
         return;
     }
     if( !strcmp(cmd, "__PREDICT_3D__") )
-    {   FILE *fp = NULL;
+    {   ResetAll3DViews();   FILE *fp = NULL;
         char scriptPath[600], choice[160] = "", pyCmd[800];
         const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
         GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
@@ -445,7 +523,7 @@ void RunRasMolCmd( const char *cmd )
         }
         if( GuiWindow ) SDL_RaiseWindow( GuiWindow );
         if( choice[0] != '\0' )
-        {   CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0;
+        {   TitrationViewActive = 0; CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0;
             PredictAndSimulateReaction( choice );
             TransferImage();
         }
@@ -453,18 +531,18 @@ void RunRasMolCmd( const char *cmd )
     }
     if( !strncasecmp(cmd, "predict ", 8) )
     {   AddHistory( cmd );
-        CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0;
+        TitrationViewActive = 0; CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0;
         PredictAndSimulateReaction( cmd + 8 );
         TransferImage();
         return;
     }
     if( !strcmp(cmd, "__REACTION_3D__") )
-    {   OpenReactionDialog();
+    {   ResetAll3DViews();   OpenReactionDialog();
         return;
     }
     if( !strncasecmp(cmd, "react ", 6) )
     {   AddHistory( cmd );
-        CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0; PredictAndSimulateReaction( cmd + 6 );
+        TitrationViewActive = 0; CrystalViewActive = 0; ElectroViewActive = 0; OrbitalViewActive = 0; EnzymeViewActive = 0; PredictAndSimulateReaction( cmd + 6 );
         TransferImage();
         return;
     }
@@ -693,7 +771,8 @@ static void DrawMoleculeInfoPanel(void)
 static int IsMenuItemEnabled( int menuIdx, int itemIdx )
 {
     int inSpecialView = (AtomViewActive || NucleusViewActive || ReactionViewActive ||
-                         EnzymeViewActive || OrbitalViewActive || ElectroViewActive || CrystalViewActive);
+                         EnzymeViewActive || OrbitalViewActive || ElectroViewActive ||
+                         CrystalViewActive || TitrationViewActive || IRSpecViewActive);
     const char *cmd = Menus[menuIdx].items[itemIdx].cmd;
 
     /* Display (1) og Colours (2) gjelder kun 3D-molekylvisning med innlastet molekyl */
@@ -703,17 +782,20 @@ static int IsMenuItemEnabled( int menuIdx, int itemIdx )
     /* File (0): Close Molecule og Save PNG krever innlastet molekyl (eller aktiv visning for PNG) */
     if( menuIdx == 0 )
     {   if( !strcmp(cmd, "zap") )
-            return (!inSpecialView && Database != NULL);
+            return (Database != NULL && !inSpecialView);
         if( !strcmp(cmd, "__SAVE_PNG__") )
             return (Database != NULL || inSpecialView);
+        return 1;
     }
 
-    /* Options (3): Molecule Info krever innlastet molekyl og vanlig molekylvisning */
+    /* Options (3): Periodesystemet er alltid tilgjengelig; ovrige valg gjelder 3D-molekylvisning */
     if( menuIdx == 3 )
-    {   if( !strcmp(cmd, "__TOGGLE_MOLINFO__") )
-            return (!inSpecialView && Database != NULL);
+    {   if( !strcmp(cmd, "__PERIODIC_TABLE__") )
+            return 1;
+        return (!inSpecialView && Database != NULL);
     }
 
+    /* 3D Simulation (4), Console (5), Language (6), Help (7): alltid tilgjengelig */
     return 1;
 }
 
@@ -755,7 +837,11 @@ void DrawUI()
     Lut[0] = 0x00000000; Lut[1] = 0x00404040;
     Lut[2] = 0x00808080; Lut[3] = 0x00C4C4C4; Lut[4] = 0x00FFFFFF;
 
-    if( CrystalViewActive )
+    if( IRSpecViewActive )
+    {   DrawIRSpecSimulator();
+    } else if( TitrationViewActive )
+    {   DrawTitrationSimulator();
+    } else if( CrystalViewActive )
     {   DrawCrystalSimulator();
     } else if( ElectroViewActive )
     {   DrawElectroSimulator();
@@ -777,6 +863,111 @@ void DrawUI()
         DrawFuncGroupsOverlay();
         DrawMeasurementsOverlay();
         DrawMoleculeInfoPanel();
+    }
+
+    /* Hurtigreferansekort for alle nye kjemikommandoer ('help' / 'commands') med dynamisk bredde og hoyde */
+    if( ShowCommandHelpOverlay )
+    {   int charW = 11;
+        int maxCmdLen = 0, maxDescLen = 0;
+        int k;
+
+        /* 1. Mal faktisk bredde pa venstre kommando-kolonne og hoyre forklarings-kolonne */
+        for( k = 0; k < 8; k++ )
+        {   const char *txt = TR(240 + k);
+            const char *sep = strstr( txt, "  " );
+            int cLen = sep ? (int)(sep - txt) : 24;
+            const char *desc = sep ? sep : ((strlen(txt) > 26) ? (txt + 26) : "");
+            while( *desc == ' ' ) desc++;
+            if( cLen > maxCmdLen ) maxCmdLen = cLen;
+            if( (int)strlen(desc) > maxDescLen ) maxDescLen = (int)strlen(desc);
+        }
+
+        int col2Off = 18 + (maxCmdLen + 2) * charW;
+        if( col2Off > (XRange - 24) / 2 ) col2Off = (XRange - 24) / 2;
+
+        int desiredW = col2Off + maxDescLen * charW + 28;
+        int titleW   = (int)strlen( TR(239) ) * 12 + 40;
+        int footW    = (int)strlen( TR(248) ) * charW + 40;
+        if( titleW > desiredW ) desiredW = titleW;
+        if( footW  > desiredW ) desiredW = footW;
+
+        int boxW = (desiredW < XRange - 24) ? desiredW : (XRange - 24);
+        int maxDescChars = (boxW - col2Off - 24) / charW;
+        int bx = (XRange - boxW) / 2;
+        int by = MENU_H + 16;
+        int curY = by + 48;
+
+        if( maxDescChars < 16 ) maxDescChars = 16;
+        if( bx < 12 ) bx = 12;
+
+        /* 2. Beregn dynamisk hoyde basert pa eventuelle linjeskift */
+        for( k = 0; k < 8; k++ )
+        {   const char *txt = TR(240 + k);
+            const char *sep = strstr( txt, "  " );
+            const char *desc = sep ? sep : ((strlen(txt) > 26) ? (txt + 26) : "");
+            int rem;
+            while( *desc == ' ' ) desc++;
+            rem = (int)strlen( desc );
+            while( rem > maxDescChars )
+            {   int sp = maxDescChars;
+                while( sp > 8 && desc[sp] != ' ' ) sp--;
+                if( sp <= 8 ) sp = maxDescChars;
+                curY += 16;
+                desc += sp;
+                while( *desc == ' ' ) desc++;
+                rem = (int)strlen( desc );
+            }
+            curY += 22;
+        }
+        int boxH = (curY - by) + 38;
+
+        /* 3. Tegn dynamisk ramme */
+        FillRectBuffer( bx, by, boxW, boxH, 0x000F172A );
+        FillRectBuffer( bx, by, boxW, 3, 0x0038BDF8 );
+        FillRectBuffer( bx, by + boxH - 1, boxW, 1, 0x00334155 );
+        FillRectBuffer( bx, by, 1, boxH, 0x00334155 );
+        FillRectBuffer( bx + boxW - 1, by, 1, boxH, 0x00334155 );
+
+        SetFontSize( 12 );
+        DrawBoldText( bx + 18, by + 22, TR(239), 4 );
+
+        /* 4. Tegn kommandoer og dynamisk ombrutte forklaringer i kolonne 2 */
+        SetFontSize( 10 );
+        curY = by + 48;
+        for( k = 0; k < 8; k++ )
+        {   const char *txt = TR(240 + k);
+            const char *sep = strstr( txt, "  " );
+            int cLen = sep ? (int)(sep - txt) : 24;
+            char cmdCol[64];
+            const char *desc = sep ? sep : ((strlen(txt) > 26) ? (txt + 26) : "");
+            int rem;
+
+            if( cLen > 60 ) cLen = 60;
+            strncpy( cmdCol, txt, cLen );
+            cmdCol[cLen] = '\0';
+            DrawBoldText( bx + 18, curY, cmdCol, 4 );
+
+            while( *desc == ' ' ) desc++;
+            rem = (int)strlen( desc );
+            while( rem > maxDescChars )
+            {   int sp = maxDescChars;
+                char chunk[128];
+                while( sp > 8 && desc[sp] != ' ' ) sp--;
+                if( sp <= 8 ) sp = maxDescChars;
+                if( sp > 120 ) sp = 120;
+                strncpy( chunk, desc, sp );
+                chunk[sp] = '\0';
+                DrawBoldText( bx + col2Off, curY, chunk, 4 );
+                curY += 16;
+                desc += sp;
+                while( *desc == ' ' ) desc++;
+                rem = (int)strlen( desc );
+            }
+            DrawBoldText( bx + col2Off, curY, desc, 4 );
+            curY += 22;
+        }
+
+        DrawBoldText( bx + 18, by + boxH - 14, TR(248), 4 );
     }
 
     /* 1. Top Menu Bar */

@@ -43,7 +43,7 @@ void DrawReactionSimulator(void);
 #define HIST_MAX         32
 #define MAX_LANG_STRINGS 256
 #define MAX_LANG_FILES   16
-#define NUM_MENUS        7
+#define NUM_MENUS        8
 #define ELEM_TABLE_LEN   119
 
 typedef struct {

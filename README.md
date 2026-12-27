@@ -42,7 +42,7 @@ The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palet
 * **Complete Periodic Table:** Includes all **118 elements** (`H` through `Og`) with atomic mass, electron configuration, and neutron count.
 
 ### E. User Interface and Multilingual Support (`sdl_ui.c`, `sdl_lang.c`, `rasmol_help.py`)
-* **Built-In Menu Bar, Molecule Info Panel, and Console:** Dropdown menus for *File*, *Display*, *Colours*, *Options*, *Console*, *Language*, and *Help*, a right-aligned Molecule Info panel (filename, chains, groups, atoms, and bonds), and a command console with history (`Up/Down` arrows) and `Tab` toggle.
+* **Built-In Menu Bar, Molecule Info Panel, and Console:** Dropdown menus for *File*, *Display*, *Colours*, *Options*, *3D Simulation*, *Console*, *Language*, and *Help* (gathering all 8 interactive 3D simulators under one dedicated top-level menu), a right-aligned Molecule Info panel (filename, chains, groups, atoms, and bonds), and a command console with history (`Up/Down` arrows) and `Tab` toggle.
 * **Indexed Localization System (`Languages/*.lang`):** All UI strings are loaded dynamically from `Languages/` at startup, allowing instant language switching from the top menu and automatic discovery of new `.lang` files.
 
 ---
@@ -93,6 +93,23 @@ The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palet
 * **Limiting Reactant & Excess Detection:** Entering unbalanced quantities (e.g., `predict 4Na + Cl2` or `predict 3H2 + O2`) automatically identifies the limiting reactant, leaves unreacted excess atoms/molecules visible in 3D, and reports the exact excess count.
 * **Dynamic Chemical Equilibrium (`<->`) & Le Chatelier's Principle:** Supports reversible reactions (e.g., `react N2 + 3H2 <-> 2NH3` or `react 2NO2 <-> N2O4`) with live pressure stepping (**`Ctrl+P`**) and temperature shifts.
 * **Organic Addition Reactions:** Automatically detects unsaturated alkenes/alkynes ($\text{C}_n\text{H}_{2n}$ / $\text{C}_n\text{H}_{2n-2}$) and simulates $\pi$-bond addition with $\text{H}_2$, $\text{Br}_2$, $\text{Cl}_2$, $\text{HX}$, or $\text{H}_2\text{O}$ across multi-carbon chains.
+* **Real Mass & Stoichiometry Calculator (`g` / `mol` Inputs):** Supports real laboratory quantities such as `predict 5g Na + 10g Cl2`, `predict 8g CH4 + 32g O2`, or `predict 0.5mol N2 + 2mol H2`. Automatically computes molar masses ($M$) from all 118 elements, identifies the limiting reactant, calculates theoretical product yield in grams and moles, and displays exact excess mass remaining in a dedicated blue stoichiometry card alongside the 3D simulation.
+
+---
+
+### N. 3D Acid-Base Titration & Live pH Curve (`sdl_titration.c`)
+* **Interactive Virtual Titration Lab:** Launch via **3D Simulation → 3D Acid-Base Titration & pH Curve...** or run `titrate` (`titrate hcl`, `titrate ch3cooh`, `titrate h2so4`, `titrate nh3`) in the console.
+* **3D Burette, Magnetic Stirrer & Real-Time pH Curve:** Animates a graduated 3D burette with rotating stopcock, falling titrant droplets, a spinning magnetic stir bar inside the Erlenmeyer flask, dynamic indicator color transitions (**Phenolphthalein** pH 8.2 or **Bromothymol Blue** pH 6.0–7.6 via **`Ctrl+I`**), 3D $	ext{H}_3	ext{O}^+$/$	ext{OH}^-$/$	ext{H}_2	ext{O}$ molecular clusters, and a synchronized titration curve ($0	ext{--}55	ext{ mL}$) marking the equivalence point.
+
+### O. 3D IR Spectroscopy & Molecular Vibrations (`sdl_irspec.c`)
+* **Real-Time 3D Vibrational Modes & Transmission Spectrum ($4000	ext{--}500	ext{ cm}^{-1}$):** Launch via **3D Simulation → 3D IR Spectroscopy & Vibrations...** or run `ir <formula>` (`ir h2o`, `ir co2`, `ir ethanol`, `ir acetone`, `ir pdb`, or any custom formula such as `ir CH3COOH`, `ir C2H4`, `ir NH3`).
+* **Dipole Selection Rules & Peak Navigation:** Animates symmetric stretching, asymmetric stretching, scissoring/bending, and functional-group vibrations (`O-H`, `C=O`, `C-H`, `C-O`, `N-H`) in 3D, highlighting IR-active ($\Delta\mu 
+eq 0$) vs. IR-inactive ($\Delta\mu = 0$) modes and the fingerprint region ($<1500	ext{ cm}^{-1}$). Use **Left/Right Arrow** keys to step through absorption peaks.
+
+### P. Usability Enhancements (`Home`/`F2` Reset & Dynamic `help` Card)
+* **Universal Camera Reset (`Home` or `F2`):** Pressing **`Home`** (or **`F2`**) instantly resets camera rotation and zoom across every 3D simulator as well as the main 3D molecule viewport.
+* **Dynamic Two-Column `help` / `commands` Overlay:** Typing `help` (or `commands` / `?`) in the bottom console opens an auto-sizing, word-wrapped quick-reference card summarizing all chemistry commands and keyboard shortcuts.
+
 
 ---
 
@@ -187,7 +204,7 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 1. Copy `Languages/english.lang` to e.g. `Languages/deutsch.lang`.
 2. Update line `0=` to the language name displayed in the menu (e.g., `0=Deutsch`).
-3. Translate the text after `=` on lines `1` through `210` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
+3. Translate the text after `=` on lines `1` through `249` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
 4. Restart RasMol—the new language will automatically appear under **Language** in the top menu bar.
 
 ---

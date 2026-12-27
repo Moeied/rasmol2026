@@ -19,11 +19,11 @@ static const char *LangCmdTokens[MAX_LANG_FILES] = {
 
 MenuCategory Menus[NUM_MENUS] = {
     { "File", 8, 68, 5, {
-        { "Open PDB...",    "__OPEN_PDB__" },
+        { "Open PDB...",     "__OPEN_PDB__" },
         { "Fetch PDB ID...", "__FETCH_PDB__" },
-        { "Close Molecule", "zap" },
-        { "Save PNG...",    "__SAVE_PNG__" },
-        { "Exit",           "exit" }
+        { "Close Molecule",  "zap" },
+        { "Save PNG...",     "__SAVE_PNG__" },
+        { "Exit",            "exit" }
     }},
     { "Display", 80, 82, 8, {
         { "Wireframe",  "__DISP_WIRE__" },
@@ -44,14 +44,8 @@ MenuCategory Menus[NUM_MENUS] = {
         { "Shapely",     "color shapely" },
         { "Functional Groups & Chiral", "__TOGGLE_FUNCGROUPS__" }
     }},
-    { "Options", 252, 82, 17, {
+    { "Options", 252, 82, 11, {
         { "Periodic Table...", "__PERIODIC_TABLE__" },
-        { "Reaction 3D...",    "__REACTION_3D__" },
-        { "Predict 3D...",     "__PREDICT_3D__" },
-        { "Enzyme 3D...",      "__ENZYME_3D__" },
-        { "Orbitals 3D...",    "__ORBITALS_3D__" },
-        { "Electrochem 3D...", "__ELECTRO_3D__" },
-        { "Crystal 3D...",     "__CRYSTAL_3D__" },
         { "Molecule Info",     "__TOGGLE_MOLINFO__" },
         { "Anaglyph 3D",       "__TOGGLE_ANAGLYPH__" },
         { "Reset View",        "reset" },
@@ -63,15 +57,25 @@ MenuCategory Menus[NUM_MENUS] = {
         { "Shadows",           "set shadows on" },
         { "Stereo",            "stereo" }
     }},
-    { "Console", 338, 82, 2, {
+    { "3D Simulation", 338, 110, 8, {
+        { "Reaction 3D...",    "__REACTION_3D__" },
+        { "Predict 3D...",     "__PREDICT_3D__" },
+        { "Enzyme 3D...",      "__ENZYME_3D__" },
+        { "Orbitals 3D...",    "__ORBITALS_3D__" },
+        { "Electrochem 3D...", "__ELECTRO_3D__" },
+        { "Crystal 3D...",     "__CRYSTAL_3D__" },
+        { "Titration 3D...",   "__TITRATION_3D__" },
+        { "IR Spectrum 3D...", "__IRSPEC_3D__" }
+    }},
+    { "Console", 452, 82, 2, {
         { "Toggle Bar",  "__TOGGLE_CMD__" },
         { "Clear Text",  "__CLEAR_CMD__" }
     }},
-    { "Language", 424, 82, 2, {
+    { "Language", 538, 82, 2, {
         { "Norsk",   "__LANG_0__" },
         { "English", "__LANG_1__" }
     }},
-    { "Help", 510, 68, 2, {
+    { "Help", 624, 68, 2, {
         { "Help",  "__SHOW_HELP__" },
         { "About", "__SHOW_ABOUT__" }
     }}
@@ -113,6 +117,7 @@ void RebuildMenuLabels(void)
     Menus[1].items[4].label = TR(11);
     Menus[1].items[5].label = TR(12);
     Menus[1].items[6].label = TR(13);
+    Menus[1].items[7].label = TR(134);
 
     Menus[2].title = TR(14);
     Menus[2].items[0].label = TR(15);
@@ -121,40 +126,45 @@ void RebuildMenuLabels(void)
     Menus[2].items[3].label = TR(18);
     Menus[2].items[4].label = TR(19);
     Menus[2].items[5].label = TR(20);
+    Menus[2].items[6].label = TR(152);
 
     Menus[3].title = TR(21);
     Menus[3].items[0].label = TR(22);
-    Menus[3].items[1].label = TR(103);
-    Menus[3].items[2].label = TR(183);
-    Menus[3].items[3].label = TR(116);
-    Menus[3].items[4].label = TR(141);
-    Menus[3].items[5].label = TR(162);
-    Menus[3].items[6].label = TR(173);
-    Menus[3].items[7].label = TR(23);
-    Menus[3].items[8].label = TR(91);
-    Menus[3].items[9].label = TR(24);
-    Menus[3].items[10].label = TR(25);
-    Menus[3].items[11].label = TR(26);
-    Menus[3].items[12].label = TR(27);
-    Menus[3].items[13].label = TR(28);
-    Menus[3].items[14].label = TR(29);
-    Menus[3].items[15].label = TR(30);
-    Menus[3].items[16].label = TR(31);
+    Menus[3].items[1].label = TR(23);
+    Menus[3].items[2].label = TR(91);
+    Menus[3].items[3].label = TR(24);
+    Menus[3].items[4].label = TR(25);
+    Menus[3].items[5].label = TR(26);
+    Menus[3].items[6].label = TR(27);
+    Menus[3].items[7].label = TR(28);
+    Menus[3].items[8].label = TR(29);
+    Menus[3].items[9].label = TR(30);
+    Menus[3].items[10].label = TR(31);
 
-    Menus[4].title = TR(32);
-    Menus[4].items[0].label = TR(33);
-    Menus[4].items[1].label = TR(34);
+    Menus[4].title = TR(227);
+    Menus[4].items[0].label = TR(103);
+    Menus[4].items[1].label = TR(183);
+    Menus[4].items[2].label = TR(116);
+    Menus[4].items[3].label = TR(141);
+    Menus[4].items[4].label = TR(162);
+    Menus[4].items[5].label = TR(173);
+    Menus[4].items[6].label = TR(216);
+    Menus[4].items[7].label = TR(228);
 
-    Menus[5].title = TR(38);
-    Menus[5].count = (NumLangFiles > 0) ? NumLangFiles : 1;
-    for( i = 0; i < NumLangFiles && i < MAX_LANG_FILES; i++ )
-    {   Menus[5].items[i].label = LangDisplayNames[i];
-        Menus[5].items[i].cmd   = LangCmdTokens[i];
+    Menus[5].title = TR(32);
+    Menus[5].items[0].label = TR(33);
+    Menus[5].items[1].label = TR(34);
+
+    Menus[6].title = TR(38);
+    Menus[6].count = (NumLangFiles > 0) ? NumLangFiles : 1;
+    for( i = 0; i < Menus[6].count && i < 24; i++ )
+    {   Menus[6].items[i].label = LangDisplayNames[i];
+        Menus[6].items[i].cmd   = LangCmdTokens[i];
     }
 
-    Menus[6].title = TR(35);
-    Menus[6].items[0].label = TR(36);
-    Menus[6].items[1].label = TR(37);
+    Menus[7].title = TR(35);
+    Menus[7].items[0].label = TR(36);
+    Menus[7].items[1].label = TR(37);
 
     for( i = 0; i < NUM_MENUS; i++ )
     {   int tlen = (int)strlen( Menus[i].title );

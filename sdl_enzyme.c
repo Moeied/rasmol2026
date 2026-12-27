@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <math.h>
 #include "sdl_gui.h"
+extern void ResetAll3DViews(void);
 extern int ReactionViewActive;
 
 int EnzymeViewActive = 0;
@@ -343,9 +344,7 @@ int StartEnzymeSimulation( const char *arg )
     EnzymeRotX = 0.24;
     EnzymeRotY = 0.0;
     EnzymePaused = 0;
-    ReactionViewActive = 0;
-    NucleusViewActive = 0;
-    AtomViewActive = 0;
+    ResetAll3DViews();
     EnzymeViewActive = 1;
     ActiveMenu = -1;
 

@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <math.h>
 #include "sdl_gui.h"
+extern void ResetAll3DViews(void);
 
 extern int ElectroViewActive;
 extern int OrbitalViewActive;
@@ -263,12 +264,7 @@ int StartCrystalSimulation( const char *arg )
     CrystalRotX = 0.34;
     CrystalRotY = 0.48;
     CrystalPaused = 0;
-    ElectroViewActive = 0;
-    OrbitalViewActive = 0;
-    EnzymeViewActive = 0;
-    ReactionViewActive = 0;
-    NucleusViewActive = 0;
-    AtomViewActive = 0;
+    ResetAll3DViews();
     CrystalViewActive = 1;
     ActiveMenu = -1;
 

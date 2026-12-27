@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <math.h>
 #include "sdl_gui.h"
+extern void ResetAll3DViews(void);
 
 extern int EnzymeViewActive;
 extern int ReactionViewActive;
@@ -99,10 +100,7 @@ int StartOrbitalSimulation( const char *arg )
     OrbitalRotX = 0.28;
     OrbitalRotY = 0.35;
     OrbitalPaused = 0;
-    EnzymeViewActive = 0;
-    ReactionViewActive = 0;
-    NucleusViewActive = 0;
-    AtomViewActive = 0;
+    ResetAll3DViews();
     OrbitalViewActive = 1;
     ActiveMenu = -1;
 

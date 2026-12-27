@@ -6,6 +6,30 @@
 
 #define GRAPHICS
 #include "sdl_gui.h"
+extern int ShowCommandHelpOverlay;
+extern int IRSpecViewActive;
+extern double IRSpecPhase;
+extern double IRSpecZoom;
+extern double IRSpecRotX;
+extern double IRSpecRotY;
+extern int IRSpecPaused;
+extern int IRSpecSelectedPeak;
+int StartIRSpecSimulation( const char *arg );
+void OpenIRSpecDialog(void);
+void DrawIRSpecSimulator(void);
+
+extern int TitrationViewActive;
+extern double TitrationPhase;
+extern double TitrationZoom;
+extern double TitrationRotX;
+extern double TitrationRotY;
+extern int TitrationPaused;
+extern double TitrationVolAdded;
+extern int TitrationIndicator;
+int StartTitrationSimulation( const char *arg );
+void OpenTitrationDialog(void);
+void DrawTitrationSimulator(void);
+
 /* Funksjoner i sdl_crystal.c */
 extern int CrystalViewActive;
 extern double CrystalPhase;
@@ -194,6 +218,8 @@ void ResizeGuiWindow( int x, int y )
 static int HeldButton;
 static void ExitSpecial3DView(void)
 {
+    IRSpecViewActive = 0;
+    TitrationViewActive = 0;
     CrystalViewActive = 0;
     ElectroViewActive = 0;
     OrbitalViewActive = 0;
@@ -246,7 +272,7 @@ static void ProcessEvent( event )
             {   size_t len = strlen(CmdInput);
                 if( len == 0 && event->text.text[0] == ' ' )
                     break;
-                if( ReactionViewActive && (event->text.text[0] == '+' || event->text.text[0] == '-') )
+                if( ReactionViewActive && (!ShowConsole || CmdInput[0] == '\0') && (event->text.text[0] == '+' || event->text.text[0] == '-') )
                     break;
                 if( len + strlen(event->text.text) < sizeof(CmdInput) - 1 )
                 {   strcat( CmdInput, event->text.text );
@@ -256,6 +282,93 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_KEYDOWN):
+            if( ShowCommandHelpOverlay &&
+                (event->key.keysym.sym == SDLK_ESCAPE || event->key.keysym.sym == SDLK_RETURN || event->key.keysym.sym == SDLK_KP_ENTER) )
+            {   ShowCommandHelpOverlay = 0;
+                TransferImage();
+                break;
+            }
+            if( event->key.keysym.sym == SDLK_HOME || event->key.keysym.sym == SDLK_F2 )
+            {   if( IRSpecViewActive )
+                {   IRSpecZoom = 1.0; IRSpecRotX = 0.22; IRSpecRotY = 0.0;
+                } else if( TitrationViewActive )
+                {   TitrationZoom = 1.0; TitrationRotX = 0.18; TitrationRotY = 0.0;
+                } else if( CrystalViewActive )
+                {   CrystalZoom = 1.0; CrystalRotX = 0.35; CrystalRotY = 0.45;
+                } else if( ElectroViewActive )
+                {   ElectroZoom = 1.0; ElectroRotX = 0.20; ElectroRotY = 0.0;
+                } else if( OrbitalViewActive )
+                {   OrbitalZoom = 1.0; OrbitalRotX = 0.25; OrbitalRotY = 0.0;
+                } else if( EnzymeViewActive )
+                {   EnzymeZoom = 1.0; EnzymeRotX = 0.20; EnzymeRotY = 0.0;
+                } else if( ReactionViewActive )
+                {   ReactZoom = 1.0; ReactRotX = 0.25; ReactRotY = 0.0;
+                } else if( Database )
+                {   RunRasMolCmd( "reset" );
+                }
+                snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(249) );
+                TransferImage();
+                break;
+            }
+            if( IRSpecViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0' || *CmdInput == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   *CmdInput = '\0';
+                    IRSpecPaused = !IRSpecPaused;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_RIGHT )
+                {   IRSpecSelectedPeak++;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_LEFT )
+                {   IRSpecSelectedPeak = (IRSpecSelectedPeak > 0) ? (IRSpecSelectedPeak - 1) : 7;
+                    TransferImage();
+                    break;
+                }
+            }
+            if( TitrationViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_F5 ||
+                    ((SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_r) ||
+                    (!ShowConsole && event->key.keysym.sym == SDLK_r) )
+                {   TitrationVolAdded = 0.0;
+                    TitrationPaused = 0;
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0' || *CmdInput == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   *CmdInput = '\0';
+                    TitrationPaused = !TitrationPaused;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && (event->key.keysym.sym == SDLK_PLUS || event->key.keysym.sym == SDLK_KP_PLUS ||
+                    event->key.keysym.sym == SDLK_EQUALS || event->key.keysym.sym == SDLK_UP) )
+                {   TitrationVolAdded = fmin( 55.0, TitrationVolAdded + 1.0 );
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && (event->key.keysym.sym == SDLK_MINUS || event->key.keysym.sym == SDLK_KP_MINUS ||
+                    event->key.keysym.sym == SDLK_DOWN) )
+                {   TitrationVolAdded = fmax( 0.0, TitrationVolAdded - 1.0 );
+                    TransferImage();
+                    break;
+                }
+                if( ((SDL_GetModState() & KMOD_CTRL) && event->key.keysym.sym == SDLK_i) ||
+                    (!ShowConsole && event->key.keysym.sym == SDLK_i) )
+                {   TitrationIndicator = !TitrationIndicator;
+                    TransferImage();
+                    break;
+                }
+            }
             if( CrystalViewActive )
             {   if( event->key.keysym.sym == SDLK_ESCAPE )
                 {   ExitSpecial3DView();
@@ -334,16 +447,16 @@ static void ProcessEvent( event )
             }
             if( ReactionViewActive )
             {
-                if( event->key.keysym.sym == SDLK_PLUS || event->key.keysym.sym == SDLK_KP_PLUS ||
-                    event->key.keysym.sym == SDLK_EQUALS || event->key.keysym.sym == SDLK_UP )
+                if( (!ShowConsole || CmdInput[0] == '\0') && (event->key.keysym.sym == SDLK_PLUS || event->key.keysym.sym == SDLK_KP_PLUS ||
+                    event->key.keysym.sym == SDLK_EQUALS || event->key.keysym.sym == SDLK_UP) )
                 {   ReactTempC += 50.0;
                     if( ReactTempC > 2500.0 ) ReactTempC = 2500.0;
                     ReactPhase = 0.0;
                     TransferImage();
                     break;
                 }
-                if( event->key.keysym.sym == SDLK_MINUS || event->key.keysym.sym == SDLK_KP_MINUS ||
-                    event->key.keysym.sym == SDLK_DOWN )
+                if( (!ShowConsole || CmdInput[0] == '\0') && (event->key.keysym.sym == SDLK_MINUS || event->key.keysym.sym == SDLK_KP_MINUS ||
+                    event->key.keysym.sym == SDLK_DOWN) )
                 {   ReactTempC -= 50.0;
                     if( ReactTempC < -200.0 ) ReactTempC = -200.0;
                     ReactPhase = 0.0;
@@ -457,6 +570,24 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
+            if( IRSpecViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                IRSpecZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( IRSpecZoom < 0.35 ) IRSpecZoom = 0.35;
+                if( IRSpecZoom > 4.00 ) IRSpecZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( TitrationViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                TitrationZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( TitrationZoom < 0.35 ) TitrationZoom = 0.35;
+                if( TitrationZoom > 4.00 ) TitrationZoom = 4.00;
+                TransferImage();
+                break;
+            }
             if( CrystalViewActive && event->wheel.y != 0 )
             {   int wy = event->wheel.y;
                 if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
@@ -539,6 +670,22 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
+            if( IRSpecViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   IRSpecRotY += (event->motion.x - PointX) * 0.012;
+                IRSpecRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( TitrationViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   TitrationRotY += (event->motion.x - PointX) * 0.012;
+                TitrationRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
             if( CrystalViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
             {   CrystalRotY += (event->motion.x - PointX) * 0.012;
                 CrystalRotX += (event->motion.y - PointY) * 0.012;
@@ -587,7 +734,7 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
-            if( !CrystalViewActive && !ElectroViewActive && !OrbitalViewActive && !EnzymeViewActive && !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
+            if( !IRSpecViewActive && !TitrationViewActive && !CrystalViewActive && !ElectroViewActive && !OrbitalViewActive && !EnzymeViewActive && !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
                 if( !IsClose(event->motion.x,InitX) || !IsClose(event->motion.y,InitY) )
                 {   int dx = event->motion.x - PointX;
                     if( (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) && dx != 0 )
@@ -600,7 +747,7 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_MOUSEBUTTONUP):
-            if( CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive )
+            if( IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive )
                 break;
             if( AtomViewActive )
             {   int dx = event->button.x - LastNucCX;
@@ -687,14 +834,23 @@ int FetchEvent( wait )
         return( 0 );
     }
 
-    if( CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
+    if( IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
     {   if( SDL_WaitEventTimeout(&event, 16) )
             ProcessEvent( &event );
         while( SDL_PollEvent(&event) )
             ProcessEvent( &event );
 
-        if( CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
-        {   if( CrystalViewActive )
+        if( IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
+        {   if( IRSpecViewActive )
+            {   if( !IRSpecPaused )
+                    IRSpecPhase += 0.08;
+            } else if( TitrationViewActive )
+            {   if( !TitrationPaused )
+                {   TitrationPhase += 0.04;
+                    if( TitrationVolAdded < 50.0 )
+                        TitrationVolAdded += 0.045;
+                }
+            } else if( CrystalViewActive )
             {   if( !CrystalPaused ) CrystalPhase += 0.035;
             } else if( ElectroViewActive )
             {   if( !ElectroPaused ) ElectroPhase += 0.035;
