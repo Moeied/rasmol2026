@@ -239,6 +239,7 @@ void RunRasMolCmd( const char *cmd )
         size_t plen = strlen( path );
         if( plen > 4 && !strcasecmp(path + plen - 4, ".cif") )
         {   AddHistory( cmd );
+            AtomViewActive = 0; NucleusViewActive = 0; ReactionViewActive = 0; EnzymeViewActive = 0;
             if( LoadCIFFile(path) )
                 snprintf( CmdStatus, sizeof(CmdStatus), "CIF: %s", path );
             else
@@ -489,6 +490,21 @@ void DrawUI()
     Pixel border   = 0x006C7A96;
 
     if( !FBuffer || XRange < 120 || YRange < 80 ) return;
+    if( !DBuffer )
+    {   Long dsize = (Long)3840 * 2160 * sizeof(short);
+        DBuffer = (short*)malloc( dsize + 64 );
+        if( !DBuffer ) return;
+        memset( DBuffer, 0, dsize );
+    }
+    View.fbuf = FBuffer;
+    View.dbuf = DBuffer;
+    View.xmax = XRange;
+    View.ymax = YRange;
+    View.yskip = XRange;
+    static int pixInitDone = 0;
+    if( !pixInitDone ) { InitialisePixUtils(); SetFontSize(11); pixInitDone = 1; }
+    Lut[0] = 0x00000000; Lut[1] = 0x00404040;
+    Lut[2] = 0x00808080; Lut[3] = 0x00C4C4C4; Lut[4] = 0x00FFFFFF;
 
     if( EnzymeViewActive )
     {   DrawEnzymeSimulator();

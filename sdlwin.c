@@ -136,6 +136,20 @@ static void ResizeGuiWindow( wide, high )
     ReDrawFlag |= RFReSize;
 }
 
+static int HeldButton;
+static void ExitSpecial3DView(void)
+{
+    EnzymeViewActive = 0;
+    ReactionViewActive = 0;
+    NucleusViewActive = 0;
+    AtomViewActive = 0;
+    HeldButton = 0;
+    if( !Database && FBuffer )
+        memset( FBuffer, 0, (Long)XRange * YRange * sizeof(Pixel) );
+    ReDrawFlag |= RFRefresh | RFTransX;
+    TransferImage();
+}
+
 static void ProcessEvent( event )
     SDL_Event *event;
 {
@@ -184,9 +198,7 @@ static void ProcessEvent( event )
         case(SDL_KEYDOWN):
             if( EnzymeViewActive )
             {   if( event->key.keysym.sym == SDLK_ESCAPE )
-                {   EnzymeViewActive = 0;
-                    ReDrawFlag |= RFTransX;
-                    TransferImage();
+                {   ExitSpecial3DView();
                     break;
                 }
                 if( event->key.keysym.sym == SDLK_F5 ||
@@ -205,9 +217,7 @@ static void ProcessEvent( event )
             }
             if( ReactionViewActive )
             {   if( event->key.keysym.sym == SDLK_ESCAPE )
-                {   ReactionViewActive = 0;
-                    ReDrawFlag |= RFTransX;
-                    TransferImage();
+                {   ExitSpecial3DView();
                     break;
                 }
                 if( event->key.keysym.sym == SDLK_F5 ||
@@ -231,9 +241,8 @@ static void ProcessEvent( event )
                 break;
             }
             if( event->key.keysym.sym == SDLK_ESCAPE && AtomViewActive )
-            {   AtomViewActive = 0;
-                snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(49) );
-                ReDrawFlag |= RFTransX;
+            {   snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(49) );
+                ExitSpecial3DView();
                 break;
             }
             if( NucleusViewActive || AtomViewActive )
