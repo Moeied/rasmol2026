@@ -615,7 +615,7 @@ int PredictAndSimulateReaction( const char *input )
         }
 
         /* 3B-Add: Organisk addisjon til umattet alkene/alkyn (CnH2n / CnH2n-2 + H2/X2/HX/H2O) */
-        {   int idxUnsat = -1, idxAdd = -1;
+        {   int idxUnsat = -1, idxAdd __attribute__((unused)) = -1;
             int piBonds = 0;
             for( i = 0; i < 2; i++ )
             {   int nC = FindElemCountInSpecies(&r[i], 6);

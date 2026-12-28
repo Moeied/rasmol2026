@@ -100,8 +100,7 @@ void SetFileInfo( char*, OSType, OSType, short );
 #endif
 
 
-static void FatalInFileError(ptr)
-    char *ptr;
+static void FatalInFileError( char * ptr )
 {
     char buffer[80];
 
@@ -114,7 +113,7 @@ static void FatalInFileError(ptr)
 /* File/String Handling Functions */
 /*================================*/
 
-static int FetchRecord()
+static int FetchRecord(void)
 {
     register char *ptr;
     register int ch;
@@ -156,8 +155,7 @@ static int FetchRecord()
 }
 
 
-static void ExtractString( len, src, dst )
-    int len;  char *src, *dst;
+static void ExtractString( int len, char * src, char *dst )
 {
     register char *ptr;
     register char ch;
@@ -176,8 +174,7 @@ static void ExtractString( len, src, dst )
 }
 
 
-static Long ReadValue( pos, len )
-    int pos, len;
+static Long ReadValue( int pos, int len )
 {
     register Long result;
     register char *ptr;
@@ -206,7 +203,7 @@ static Long ReadValue( pos, len )
 static void UpdateFeature( FeatEntry __far*, int );
 #endif
 
-static FeatEntry __far *AllocFeature()
+static FeatEntry __far *AllocFeature(void)
 {
     register Feature __far *ptr;
  
@@ -230,15 +227,13 @@ static FeatEntry __far *AllocFeature()
  * identifiers, so this is the only comparison those code paths need,
  * even though Chain.ident is a general string.
  */
-static int ChainIdentIs( chain, ch )
-    Chain __far *chain;  int ch;
+static int ChainIdentIs( Chain __far * chain, int ch )
 {
     return( (chain->ident[0]==ch) && !chain->ident[1] );
 }
 
 
-static void UpdateFeature( ptr, mask )
-    FeatEntry __far *ptr;  int mask;
+static void UpdateFeature( FeatEntry __far * ptr, int mask )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -261,7 +256,7 @@ static void UpdateFeature( ptr, mask )
 }
  
  
-static void ProcessFeatures()
+static void ProcessFeatures(void)
 {
     register Feature __far *next;
     register Feature __far *ptr;
@@ -300,8 +295,7 @@ static void ProcessFeatures()
 /* Molecule File Format Parsing */
 /*==============================*/
 
-static Long ReadPDBCoord( offset )
-    int offset;
+static Long ReadPDBCoord( int offset )
 {
     register int len,neg;
     register Long result;
@@ -328,8 +322,7 @@ static Long ReadPDBCoord( offset )
 }
 
 
-static void ProcessPDBGroup( heta, serno )
-    int heta, serno;
+static void ProcessPDBGroup( int heta, int serno )
 {
     char buf[2];
 
@@ -346,8 +339,7 @@ static void ProcessPDBGroup( heta, serno )
 }
  
 
-static void ProcessPDBAtom( heta )
-    int heta;
+static void ProcessPDBAtom( int heta )
 {
     register Bond __far *bptr;
     register Atom __far *ptr;
@@ -444,7 +436,7 @@ static void ProcessPDBAtom( heta )
 }
  
 
-static void ProcessPDBColourMask()
+static void ProcessPDBColourMask(void)
 {
     register MaskDesc *ptr;
     register char *mask;
@@ -478,8 +470,7 @@ static void ProcessPDBColourMask()
 }
  
 
-int LoadPDBMolecule( fp, flag )
-    FILE *fp;  int flag;
+int LoadPDBMolecule( FILE * fp, int flag )
 {
     register FeatEntry __far *ptr;
     register int srcatm, dstatm;
@@ -616,8 +607,7 @@ int LoadPDBMolecule( fp, flag )
 }
 
 
-int LoadMDLMolecule( fp )
-    FILE *fp;
+int LoadMDLMolecule( FILE * fp )
 {
     register Bond __far *bptr;
     register Atom __far *src;
@@ -719,8 +709,7 @@ int LoadMDLMolecule( fp )
 }
  
 
-int LoadXYZMolecule( fp )
-    FILE *fp;
+int LoadXYZMolecule( FILE * fp )
 {
     auto char type[12];
     auto double xpos, ypos, zpos;
@@ -774,8 +763,7 @@ int LoadXYZMolecule( fp )
 }
  
 
-static int FindSybylRefNo( ptr )
-    char *ptr;
+static int FindSybylRefNo( char * ptr )
 {
     register char *src,*dst;
     auto char name[4];
@@ -814,8 +802,7 @@ static int FindSybylRefNo( ptr )
 }
  
  
-int LoadMol2Molecule( fp )
-    FILE *fp;
+int LoadMol2Molecule( FILE * fp )
 {
     double xpos, ypos, zpos;
     int features, sets, serno;
@@ -892,7 +879,7 @@ int LoadMol2Molecule( fp )
 }
 
 
-static int FindAlchemyRefNo()
+static int FindAlchemyRefNo(void)
 {
     register char *ptr;
     register int i;
@@ -918,8 +905,7 @@ static int FindAlchemyRefNo()
 }
  
 
-int LoadAlchemyMolecule( fp )
-    FILE *fp;
+int LoadAlchemyMolecule( FILE * fp )
 {
     auto int serno,srcatm,dstatm;
     register Atom __far *ptr;
@@ -975,8 +961,7 @@ int LoadAlchemyMolecule( fp )
 }
  
  
-int LoadCharmmMolecule( fp )
-    FILE *fp;
+int LoadCharmmMolecule( FILE * fp )
 {
     auto char buffer[4];
     register Atom __far *ptr;
@@ -1036,8 +1021,7 @@ int LoadCharmmMolecule( fp )
 }
  
 
-static int MOPACAtomType( type )
-    char *type;
+static int MOPACAtomType( char * type )
 {
     auto char name[4];
     register char ch1,ch2;
@@ -1089,7 +1073,7 @@ static int MOPACAtomType( type )
 }
  
  
-static int ReadMOPACOutputFile()
+static int ReadMOPACOutputFile(void)
 {
     register Atom __far *atm;
     register int i,init;
@@ -1176,7 +1160,7 @@ static int ReadMOPACOutputFile()
 }
  
  
-static int MoreMOPACKeywords()
+static int MoreMOPACKeywords(void)
 {
     register char *ptr;
  
@@ -1194,8 +1178,7 @@ static int MoreMOPACKeywords()
 }
  
  
-int LoadMOPACMolecule( fp )
-    FILE *fp;
+int LoadMOPACMolecule( FILE * fp )
 {
     static int na,nb,nc,lopt;
     static double dist,angle,dihed;
@@ -1309,8 +1292,7 @@ int LoadMOPACMolecule( fp )
 }
  
 
-int LoadMacroModelMolecule( fp )
-    FILE *fp;
+int LoadMacroModelMolecule( FILE * fp )
 {
 #ifdef MMIO
     return( True );
@@ -1339,22 +1321,19 @@ int LoadMacroModelMolecule( fp )
 }
 
 
-int LoadBiosymMolecule( fp )
-    FILE *fp;
+int LoadBiosymMolecule( FILE * fp )
 {
     return( True );
 }
  
  
-int LoadSHELXMolecule( fp )
-    FILE *fp;
+int LoadSHELXMolecule( FILE * fp )
 {
     return( True );
 }
  
 
-int LoadFDATMolecule( fp )
-    FILE *fp;
+int LoadFDATMolecule( FILE * fp )
 {
     return( True );
 }
@@ -1394,8 +1373,7 @@ static char *CIFAtomSiteItem[ACOL_MAX] = {
 
 
 /* Case insensitive comparison of two NUL terminated strings */
-static int CIFEqual( a, b )
-    char *a, *b;
+static int CIFEqual( char * a, char *b )
 {
     while( *a && *b )
     {   if( ToUpper(*a) != ToUpper(*b) )
@@ -1407,8 +1385,7 @@ static int CIFEqual( a, b )
 
 
 /* Case insensitive comparison of the first n characters */
-static int CIFEqualN( a, b, n )
-    char *a, *b;  int n;
+static int CIFEqualN( char * a, char *b, int n )
 {
     while( n-- )
     {   if( !*a || !*b )
@@ -1422,8 +1399,7 @@ static int CIFEqualN( a, b, n )
 
 
 /* Return the item part of a "_category.item" tag */
-static char *CIFItemName( tag )
-    char *tag;
+static char *CIFItemName( char * tag )
 {
     register char *ptr;
 
@@ -1435,8 +1411,7 @@ static char *CIFItemName( tag )
 /* True if tok cannot be a loop/scalar data value, i.e. it starts a new
  * tag, loop, data block, save frame or other top level construct.
  */
-static int CIFIsReserved( tok )
-    char *tok;
+static int CIFIsReserved( char * tok )
 {
     if( tok[0] == '_' )                 return True;
     if( CIFEqual(tok,"loop_") )         return True;
@@ -1453,7 +1428,7 @@ static int CIFIsReserved( tok )
  * must be followed by whitespace, per the CIF grammar) and ';'
  * semicolon delimited multi-line text fields. Returns False on EOF.
  */
-static int CIFRawToken()
+static int CIFRawToken(void)
 {
     register int ch;
     register int len;
@@ -1557,7 +1532,7 @@ static int CIFRawToken()
 }
 
 
-static int CIFNextToken()
+static int CIFNextToken(void)
 {
     if( CIFTokPushed )
     {   CIFTokPushed = False;
@@ -1567,15 +1542,14 @@ static int CIFNextToken()
 }
 
 
-static void CIFPushToken()
+static void CIFPushToken(void)
 {
     CIFTokPushed = True;
 }
 
 
 /* Copy CIFTokBuf into a CIFTokMax sized row slot, NUL terminated */
-static void CIFStoreTok( dst )
-    char *dst;
+static void CIFStoreTok( char * dst )
 {
     register int len;
 
@@ -1595,8 +1569,7 @@ static void CIFStoreTok( dst )
  * full atom name needs all four columns (e.g. hydrogen "HG21"). This
  * matches the convention ComplexAtomType()/GetElemNumber() assume.
  */
-static void FormatCIFAtomName( name, elem, buf )
-    char *name, *elem;  char buf[4];
+static void FormatCIFAtomName( char * name, char *elem, char buf[4] )
 {
     char n[5];
     register int i, nlen, elen;
@@ -1631,8 +1604,7 @@ static void FormatCIFAtomName( name, elem, buf )
  * right justified single letter nucleotide codes ("  A", "  U", ...)
  * and the modern two letter DNA codes (DA/DC/DG/DT).
  */
-static void NormalizeResidueName( compId, out3 )
-    char *compId;  char out3[4];
+static void NormalizeResidueName( char * compId, char out3[4] )
 {
     char u[8];
     register int i, len;
@@ -1772,7 +1744,7 @@ static void ProcessCIFAtom( rowVal, col )
 /* Read and discard, or (for "_atom_site") structurally parse, a single
  * "loop_" construct. Returns False only on a premature EOF.
  */
-static int LoadCIFAtomSiteAndSkipLoop()
+static int LoadCIFAtomSiteAndSkipLoop(void)
 {
     static char rowVal[CIFMaxCols][CIFTokMax];
 
@@ -1863,8 +1835,7 @@ static int LoadCIFAtomSiteAndSkipLoop()
  * handful of summary fields the PDB loader fills in from its HEADER,
  * COMPND and CRYST1 records.
  */
-static void ProcessCIFScalarItem( tag )
-    char *tag;
+static void ProcessCIFScalarItem( char * tag )
 {
     char tagbuf[64];
     char *item;
@@ -1921,8 +1892,7 @@ static void ProcessCIFScalarItem( tag )
 }
 
 
-int LoadCIFMolecule( fp )
-    FILE *fp;
+int LoadCIFMolecule( FILE * fp )
 {
     DataFile = fp;
     CIFAtBOL = True;
@@ -1950,8 +1920,7 @@ int LoadCIFMolecule( fp )
 /* Molecule File Format Generation */
 /*=================================*/
 
-int SavePDBMolecule( filename )
-    char *filename;
+int SavePDBMolecule( char * filename )
 {
     register double x, y, z;
     register Group __far *prev;
@@ -2036,8 +2005,7 @@ int SavePDBMolecule( filename )
 }
  
  
-int SaveMDLMolecule( filename )
-    char *filename;
+int SaveMDLMolecule( char * filename )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -2153,8 +2121,7 @@ int SaveMDLMolecule( filename )
 }
 
 
-int SaveAlchemyMolecule( filename )
-    char *filename;
+int SaveAlchemyMolecule( char * filename )
 {
     register Real x, y, z;
     register float xpos, ypos, zpos;
@@ -2281,8 +2248,7 @@ int SaveAlchemyMolecule( filename )
 }
 
 
-int SaveXYZMolecule( filename )
-    char *filename;
+int SaveXYZMolecule( char * filename )
 {
     if( !Database )
         return( False );
@@ -2290,8 +2256,7 @@ int SaveXYZMolecule( filename )
 }
  
  
-int SaveCIFMolecule( filename )
-    char *filename;
+int SaveCIFMolecule( char * filename )
 {
     if( !Database )
         return( False );

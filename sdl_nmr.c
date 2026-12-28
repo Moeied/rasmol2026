@@ -260,20 +260,20 @@ NumCPeaks = 0;
 NMRSelectedPeak = 0;
 if( !strcasecmp(key, "ethyl_acetate") || !strcasecmp(key, "ester") || !strcmp(key, "2") )
 {   snprintf( NMRMolTitle, sizeof(NMRMolTitle), "Ethyl Acetate (CH3-C(=O)-O-CH2-CH3) - Classic Splitting" );
-AddNMRAtom( 6, "C", 0x00909090, 14.0, -90.0,  10.0,  0.0, 0, 0 ); /* 0: CH3-C=O /
-AddNMRAtom( 6, "C", 0x00909090, 14.5, -32.0, -10.0,  0.0, -1, 1 ); /* 1: C=O /
-AddNMRAtom( 8, "O", 0x00EF4444, 14.5, -32.0, -64.0,  0.0, -1, -1 ); /* 2: =O /
-AddNMRAtom( 8, "O", 0x00EF4444, 14.5,  24.0,  14.0,  0.0, -1, -1 ); /* 3: -O- /
-AddNMRAtom( 6, "C", 0x00909090, 14.0,  80.0, -10.0,  0.0, 1, 2 ); /* 4: -CH2- /
-AddNMRAtom( 6, "C", 0x00909090, 14.0, 136.0,  14.0,  0.0, 2, 3 ); /* 5: -CH3 /
-/ H-atomer /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0, -128.0, -16.0,  22.0, 0, -1 ); /* 6 /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0, -124.0,  42.0, -22.0, 0, -1 ); /* 7 /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  -92.0,  45.0,  28.0, 0, -1 ); /* 8 /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,   80.0, -48.0,  26.0, 1, -1 ); /* 9 /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,   80.0, -48.0, -26.0, 1, -1 ); /* 10 /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  174.0, -12.0,  20.0, 2, -1 ); /* 11 /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  168.0,  46.0, -22.0, 2, -1 ); /* 12 /
+AddNMRAtom( 6, "C", 0x00909090, 14.0, -90.0,  10.0,  0.0, 0, 0 ); // 0: CH3-C=O 
+AddNMRAtom( 6, "C", 0x00909090, 14.5, -32.0, -10.0,  0.0, -1, 1 ); // 1: C=O 
+AddNMRAtom( 8, "O", 0x00EF4444, 14.5, -32.0, -64.0,  0.0, -1, -1 ); // 2: =O 
+AddNMRAtom( 8, "O", 0x00EF4444, 14.5,  24.0,  14.0,  0.0, -1, -1 ); // 3: -O- 
+AddNMRAtom( 6, "C", 0x00909090, 14.0,  80.0, -10.0,  0.0, 1, 2 ); // 4: -CH2- 
+AddNMRAtom( 6, "C", 0x00909090, 14.0, 136.0,  14.0,  0.0, 2, 3 ); // 5: -CH3 
+// H-atomer 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0, -128.0, -16.0,  22.0, 0, -1 ); // 6 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0, -124.0,  42.0, -22.0, 0, -1 ); // 7 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  -92.0,  45.0,  28.0, 0, -1 ); // 8 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,   80.0, -48.0,  26.0, 1, -1 ); // 9 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,   80.0, -48.0, -26.0, 1, -1 ); // 10 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  174.0, -12.0,  20.0, 2, -1 ); // 11 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  168.0,  46.0, -22.0, 2, -1 ); // 12 
 AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  136.0,  52.0,  26.0, 2, -1 ); /* 13 */
 AddNMRBond( 0, 1, 1 ); AddNMRBond( 1, 2, 2 ); AddNMRBond( 1, 3, 1 );
 AddNMRBond( 3, 4, 1 ); AddNMRBond( 4, 5, 1 );
@@ -330,14 +330,14 @@ else if( ap->elemno == 8 ) nO++;
 if( gr->refno == 11 || gr->refno == 12 || gr->refno == 13 || gr->refno == 14 ) nAr++;
 }
 snprintf( NMRMolTitle, sizeof(NMRMolTitle), "Loaded PDB NMR Profile (C:%d, N:%d, O:%d)", nC, nN, nO );
-AddNMRAtom( 6, "C", 0x00909090, 14.0, -56.0,  12.0,  0.0, 2, 2 ); /* 0: C-beta /
-AddNMRAtom( 6, "C", 0x00909090, 14.0,   0.0, -12.0,  0.0, 1, 1 ); /* 1: C-alpha /
-AddNMRAtom( 6, "C", 0x00909090, 14.5,  58.0,  10.0,  0.0, -1, 0 ); /* 2: C=O /
-AddNMRAtom( 8, "O", 0x00EF4444, 14.5,  58.0, -48.0,  0.0, -1, -1 ); /* 3: =O /
-AddNMRAtom( 7, "N", 0x003B82F6, 14.5, 112.0, -14.0,  0.0, 0, -1 ); /* 4: N-H /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  148.0,  14.0,  0.0, 0, -1 ); /* 5: H(N) /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,    0.0, -52.0, 24.0, 1, 2 ); /* 6: H-alpha /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  -94.0, -16.0, 22.0, 2, 1 ); /* 7: H-beta1 /
+AddNMRAtom( 6, "C", 0x00909090, 14.0, -56.0,  12.0,  0.0, 2, 2 ); // 0: C-beta 
+AddNMRAtom( 6, "C", 0x00909090, 14.0,   0.0, -12.0,  0.0, 1, 1 ); // 1: C-alpha 
+AddNMRAtom( 6, "C", 0x00909090, 14.5,  58.0,  10.0,  0.0, -1, 0 ); // 2: C=O 
+AddNMRAtom( 8, "O", 0x00EF4444, 14.5,  58.0, -48.0,  0.0, -1, -1 ); // 3: =O 
+AddNMRAtom( 7, "N", 0x003B82F6, 14.5, 112.0, -14.0,  0.0, 0, -1 ); // 4: N-H 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  148.0,  14.0,  0.0, 0, -1 ); // 5: H(N) 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,    0.0, -52.0, 24.0, 1, 2 ); // 6: H-alpha 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  -94.0, -16.0, 22.0, 2, 1 ); // 7: H-beta1 
 AddNMRAtom( 1, "H", 0x00F8FAFC, 9.0,  -88.0,  46.0,-22.0, 2, 1 ); /* 8: H-beta2 */
 AddNMRBond( 0, 1, 1 ); AddNMRBond( 1, 2, 1 ); AddNMRBond( 2, 3, 2 );
 AddNMRBond( 2, 4, 1 ); AddNMRBond( 4, 5, 1 ); AddNMRBond( 1, 6, 1 );
@@ -352,18 +352,18 @@ AddCPeak( 174.5, 1, 0, "174.5 ppm: Peptide Backbone C=O", "Amide carbonyl carbon
 AddCPeak(  54.2, 1, 1, "54.2 ppm: Alpha-Carbon (C-alpha)", "Deshielded by adjacent nitrogen" );
 AddCPeak(  24.8, 1, 2, "24.8 ppm: Aliphatic Side-Chain Carbons", "Shielded sp3 carbons" );
 } else if( strcasecmp(key, "ethanol") && strcmp(key, "1") && BuildAlgorithmicNMRFromFormula(key) )
-{   /* Bygd algoritmisk fra brukerens formel /
+{   // Bygd algoritmisk fra brukerens formel 
 } else
-{   / Standard: Etanol (CH3-CH2-OH) - Klassisk 1H & 13C NMR /
+{   // Standard: Etanol (CH3-CH2-OH) - Klassisk 1H & 13C NMR
 snprintf( NMRMolTitle, sizeof(NMRMolTitle), "Ethanol (CH3-CH2-OH) - Classic 1H & 13C NMR" );
-AddNMRAtom( 6, "C", 0x00909090, 14.0, -56.0,  12.0,  0.0, 2, 1 ); /* 0: CH3 /
-AddNMRAtom( 6, "C", 0x00909090, 14.0,  14.0, -12.0,  0.0, 1, 0 ); /* 1: CH2 /
-AddNMRAtom( 8, "O", 0x00EF4444, 14.5,  78.0,  18.0,  0.0, 0, -1 ); /* 2: O /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,  118.0, -14.0,  0.0, 0, -1 ); /* 3: H(O) /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,  -94.0, -16.0, 24.0, 2, -1 ); /* 4: H(CH3) /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,  -88.0,  46.0,-24.0, 2, -1 ); /* 5: H(CH3) /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,  -52.0,  48.0, 28.0, 2, -1 ); /* 6: H(CH3) /
-AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,   14.0, -52.0, 28.0, 1, -1 ); /* 7: H(CH2) /
+AddNMRAtom( 6, "C", 0x00909090, 14.0, -56.0,  12.0,  0.0, 2, 1 ); // 0: CH3 
+AddNMRAtom( 6, "C", 0x00909090, 14.0,  14.0, -12.0,  0.0, 1, 0 ); // 1: CH2 
+AddNMRAtom( 8, "O", 0x00EF4444, 14.5,  78.0,  18.0,  0.0, 0, -1 ); // 2: O 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,  118.0, -14.0,  0.0, 0, -1 ); // 3: H(O) 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,  -94.0, -16.0, 24.0, 2, -1 ); // 4: H(CH3) 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,  -88.0,  46.0,-24.0, 2, -1 ); // 5: H(CH3) 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,  -52.0,  48.0, 28.0, 2, -1 ); // 6: H(CH3) 
+AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,   14.0, -52.0, 28.0, 1, -1 ); // 7: H(CH2) 
 AddNMRAtom( 1, "H", 0x00F8FAFC, 9.5,   14.0, -52.0,-28.0, 1, -1 ); /* 8: H(CH2) */
 AddNMRBond( 0, 1, 1 ); AddNMRBond( 1, 2, 1 ); AddNMRBond( 2, 3, 1 );
 AddNMRBond( 0, 4, 1 ); AddNMRBond( 0, 5, 1 ); AddNMRBond( 0, 6, 1 );
@@ -544,7 +544,7 @@ void DrawNMRSimulator(void)
             int gW = gx1 - gx0, gH = gyBot - gyTop;
             double maxPPM = NMRCarbonMode ? 220.0 : 12.0;
             int k, prevX = -1, prevY = -1, prevIntY = -1;
-            double cumIntegral = 0.0, totalIntegral = 0.0;
+    double totalIntegral = 0.0;
 
             for( k = 0; k < nPeaks; k++ )
                 totalIntegral += (double)(NMRCarbonMode ? CPeaks[k].integralH : HPeaks[k].integralH);

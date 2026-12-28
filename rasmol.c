@@ -92,7 +92,7 @@ typedef struct {
 
 #define MaxConvNum     8
 static IPCConv ConvData[MaxConvNum];
-static int ConvCount;
+static int ConvCount __attribute__((unused));
 
 static int UseSockets;
 static int SocketNo;
@@ -124,18 +124,16 @@ void RasMolExit();
 /* Either stdout or stderr */
 #define OutFp stdout
 
-void WriteChar( ch )
-    char ch;
+void WriteChar( char ch )
 {   putc(ch,OutFp);
 }
 
-void WriteString( ptr )
-    char *ptr;
+void WriteString( char * ptr )
 {   fputs(ptr,OutFp);
 }
 
 
-static void ResetTerminal()
+static void ResetTerminal(void)
 {
 #ifdef SOCKETS
     register int i;
@@ -168,7 +166,7 @@ static void ResetTerminal()
 
 
 
-void RasMolExit()
+void RasMolExit(void)
 {
     WriteChar('\n');
     if( CommandActive )
@@ -181,8 +179,7 @@ void RasMolExit()
 }
 
 
-void RasMolFatalExit( msg )
-    char *msg;
+void RasMolFatalExit( char * msg )
 {
     WriteChar('\n');
     WriteString(msg);
@@ -197,7 +194,7 @@ void RasMolFatalExit( msg )
 
 
 #ifdef VMS
-static int StdInASTEvent()
+static int StdInASTEvent(void)
 {
     register int ch;
     register int i;
@@ -261,7 +258,7 @@ static int StdInASTEvent()
 
 
 #ifdef SOCKETS
-static int OpenSocket()
+static int OpenSocket(void)
 {
     struct sockaddr_in addr;
     register int i;
@@ -288,8 +285,7 @@ static int OpenSocket()
 }
 
 
-static int OpenConnection( socket )
-    int socket;
+static int OpenConnection( int socket )
 {
     register int i;
 
@@ -308,16 +304,14 @@ static int OpenConnection( socket )
     return( False );
 }
 
-static void CloseConnection( conv )
-    int conv;
+static void CloseConnection( int conv )
 {
     FD_CLR(ConvData[conv].socket,&OrigWaitSet);
     close( ConvData[conv].socket );
     ConvData[conv].protocol = 0;
 }
 
-static void HandleSocketData( conv )
-    int conv;
+static void HandleSocketData( int conv )
 {
     register char *src,*dst;
     register int result;
@@ -344,8 +338,7 @@ static void HandleSocketData( conv )
 
 
 
-static void InitTerminal(sockets)
-    int sockets;
+static void InitTerminal( int sockets )
 {
 #ifdef TERMIOS
     register int i;
@@ -436,7 +429,7 @@ static void InitTerminal(sockets)
 }
 
 
-static int FetchCharacter()
+static int FetchCharacter(void)
 {
 #ifdef TERMIOS
     register int status;
@@ -506,7 +499,7 @@ static int FetchCharacter()
 #endif
 }
 
-static int ReadCharacter()
+static int ReadCharacter(void)
 {
     register int tmp;
     register int ch;
@@ -535,14 +528,13 @@ static int ReadCharacter()
 }
 
 
-void RasMolSignalExit( i )
-    int i;
+void RasMolSignalExit( int i )
 {
     RasMolFatalExit("*** Quit ***");
 }
 
 
-static void LoadInitFile()
+static void LoadInitFile(void)
 {
     register char *src,*dst;
     register FILE *initrc;
@@ -587,8 +579,7 @@ static void LoadInitFile()
 }
 
 
-static void HandleMenu( hand )
-     int hand;
+static void HandleMenu( int hand )
 {
     register int menu;
     register int item;
@@ -792,7 +783,7 @@ static void HandleMenu( hand )
 }
 
 
-void RefreshScreen()
+void RefreshScreen(void)
 {
     if( !UseSlabPlane )
     {   ReDrawFlag &= ~(RFTransZ|RFSlab|RFPoint);
@@ -827,13 +818,12 @@ void RefreshScreen()
 }
 
 
-void AdviseUpdate( item )
-    int item;
+void AdviseUpdate( int item )
 {
 }
 
 
-int ProcessCommand()
+int ProcessCommand(void)
 {
     switch(CurState)
     {   case(1):  /* RasMol Prompt */
@@ -873,8 +863,7 @@ int ProcessCommand()
 }
 
 
-int HandleEvents( wait )
-    int wait;
+int HandleEvents( int wait )
 {
     register int result;
 
@@ -900,7 +889,7 @@ int HandleEvents( wait )
 }
 
 
-static void ProfileExecution()
+static void ProfileExecution(void)
 {
 #ifdef TIME
     register long start,stop;
@@ -947,7 +936,7 @@ static void ProfileExecution()
 }
 
 
-static void DisplayUsage()
+static void DisplayUsage(void)
 {
     fputs("usage: rasmol [-nodisplay] [-script scriptfile] ",OutFp);
     fputs("[-size WxH] [[-format] file]\n    formats: -pdb -nmrpdb -cif ",OutFp);
@@ -960,8 +949,7 @@ static void DisplayUsage()
  * (for a square window) into WindowWide/WindowHigh. Returns False
  * (leaving WindowWide/WindowHigh untouched) on any malformed input.
  */
-static int ParseWindowSize( ptr )
-    char *ptr;
+static int ParseWindowSize( char * ptr )
 {
     register int wide, high;
 
@@ -1007,8 +995,7 @@ static struct {
             { "xyz",        FormatXYZ      }
                                 };
     
-static void ProcessOptions(argc,argv)
-    int argc;  char *argv[];
+static void ProcessOptions( int argc, char * argv[] )
 {
     register char *ptr;
     register int i,j;
@@ -1067,8 +1054,7 @@ static void ProcessOptions(argc,argv)
 }
 
 
-int main(argc,argv)
-int argc; char *argv[];
+int main( int argc, char * argv[] )
 {
     register FILE *fp;
     register int temp;

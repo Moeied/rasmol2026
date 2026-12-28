@@ -68,9 +68,9 @@ static int GetResCharge( const char *res, const char *atomName )
 
 static void RebuildInteractionCache(void)
 {
-    Chain __far *ch1, *ch2;
-    Group __far *gr1, *gr2;
-    Atom __far *ap1, *ap2;
+    Chain __far *ch1;
+    Group __far *gr1;
+    Atom __far *ap1;
 
     NumEdges = 0;
     CountHBond = 0;

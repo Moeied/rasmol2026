@@ -188,20 +188,18 @@ int WindowMinimized = 0;
 
 #define IsClose(u,v) (((u)>=(v)-1) && ((u)<=(v)+1))
 
-static void FatalGraphicsError( ptr )
-    char *ptr;
+static void __attribute__((unused)) FatalGraphicsError( char * ptr )
 {
     char buffer[80];
     sprintf(buffer,"Graphics Error: %s!",ptr);
     RasMolFatalExit(buffer);
 }
 
-void AllocateColourMap()
+void AllocateColourMap(void)
 {
 }
 
-static void ClampDial( dial, value )
-    int dial;  Real value;
+static void ClampDial( int dial, Real value )
 {
     register Real temp;
     temp = DialValue[dial] + value;
@@ -210,8 +208,7 @@ static void ClampDial( dial, value )
     else DialValue[dial] = temp;
 }
 
-static void WrapDial( dial, value )
-    int dial;  Real value;
+static void WrapDial( int dial, Real value )
 {
     register Real temp;
     temp = DialValue[dial] + value;
@@ -220,8 +217,7 @@ static void WrapDial( dial, value )
     DialValue[dial] = temp;
 }
 
-static void MouseMove( buttons, mods, dx, dy )
-    Uint32 buttons; Uint16 mods; int dx, dy;
+static void MouseMove( Uint32 buttons, Uint16 mods, int dx, int dy )
 {
     if( mods & KMOD_SHIFT )
     {   if( buttons & SDL_BUTTON(SDL_BUTTON_LEFT) )
@@ -318,8 +314,7 @@ static void ExitSpecial3DView(void)
     TransferImage();
 }
 
-static void ProcessEvent( event )
-    SDL_Event *event;
+static void ProcessEvent( SDL_Event * event )
 {
     switch( event->type )
     {   case(SDL_QUIT):
@@ -1203,8 +1198,7 @@ break;
 }
 }
 
-int FetchEvent( wait )
-    int wait;
+int FetchEvent( int wait )
 {
     SDL_Event event;
     int dragging = (SDL_GetMouseState(NULL, NULL) & SDL_BUTTON(SDL_BUTTON_LEFT)) != 0;
@@ -1296,8 +1290,7 @@ int FetchEvent( wait )
     return( 0 );
 }
 
-int OpenDisplay( x, y )
-    int x, y;
+int OpenDisplay( int x, int y )
 {
     register int i;
 
@@ -1368,7 +1361,7 @@ int OpenDisplay( x, y )
     return( True );
 }
 
-int CreateImage()
+int CreateImage(void)
 {
     register Long size, cap;
 
@@ -1445,7 +1438,7 @@ static void Smooth3DCanvas(void)
     }
 }
 
-void TransferImage()
+void TransferImage(void)
 {
     SDL_Rect updRect;
     int copyW = (XRange > 3840) ? 3840 : XRange;
@@ -1480,7 +1473,7 @@ void TransferImage()
     SDL_RenderPresent( Renderer );
 }
 
-void ClearImage()
+void ClearImage(void)
 {
     if( !Renderer ) return;
 
@@ -1568,8 +1561,7 @@ static NamedColour ColourTable[] = {
     { NULL, 0,0,0 }
 };
 
-int LookUpColour( name, red, grn, blu )
-    char *name; int *red, *grn, *blu;
+int LookUpColour( char * name, int * red, int *grn, int *blu )
 {
     register NamedColour *ptr;
     register char *src, *dst;
@@ -1591,19 +1583,19 @@ int LookUpColour( name, red, grn, blu )
     return( False );
 }
 
-void BeginWait()
+void BeginWait(void)
 {
     if( UseHourGlass && WaitCursorPtr )
         SDL_SetCursor( WaitCursorPtr );
 }
 
-void EndWait()
+void EndWait(void)
 {
     if( UseHourGlass && ArrowCursor )
         SDL_SetCursor( ArrowCursor );
 }
 
-void CloseDisplay()
+void CloseDisplay(void)
 {
     ShutdownOpenGL33Backend();
     if( Texture ) { SDL_DestroyTexture(Texture); Texture = NULL; }

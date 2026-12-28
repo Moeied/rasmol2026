@@ -6,18 +6,6 @@
 #ifdef _WIN32
 #ifndef strcasecmp
 #define strcasecmp _stricmp
-
-/* Funksjoner i sdl_reaction.c */
-extern int ReactionViewActive;
-extern double ReactPhase;
-extern double ReactZoom;
-extern double ReactRotX;
-extern double ReactRotY;
-extern int ReactPaused;
-int StartReactionFromEquation( const char *eq );
-void OpenReactionDialog(void);
-void DrawReactionSimulator(void);
-
 #endif
 #ifndef strncasecmp
 #define strncasecmp _strnicmp
@@ -29,6 +17,17 @@ void DrawReactionSimulator(void);
 #define pclose _pclose
 #endif
 #endif
+
+/* Funksjoner i sdl_reaction.c */
+extern int ReactionViewActive;
+extern double ReactPhase;
+extern double ReactZoom;
+extern double ReactRotX;
+extern double ReactRotY;
+extern int ReactPaused;
+int StartReactionFromEquation( const char *eq );
+void OpenReactionDialog(void);
+void DrawReactionSimulator(void);
 
 
 #include "rasmol.h"
@@ -140,5 +139,13 @@ void FetchAndLoadPDB(void);
 void ClearMeasurement(void);
 void HandleMeasureClick( Atom __far *aptr );
 void DrawMeasurementsOverlay(void);
+
+
+int RunNativeChoiceDialog( const char *title, const char *subtitle,
+                           const char **optLabels, const char **optValues, int numOpts,
+                           const char *inputPrompt, const char *okLabel,
+                           char *outBuf, size_t outSize );
+void OpenNativeHelpDialog(void);
+int RunNativeFileDialog( int isSave, const char *title, char *outPath, size_t outSize );
 
 #endif

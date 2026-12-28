@@ -103,8 +103,7 @@ static int SelectAll;
                      for(bptr=chain->blist;bptr;bptr=bptr->bnext)
 
 
-static void FatalScriptError( ptr )
-    char *ptr;
+static void FatalScriptError( char * ptr )
 {
     if( CommandActive ) WriteChar('\n');
     WriteString("Script Error: Unable to create file `");
@@ -119,7 +118,7 @@ static Long GetBondDatum( Bond __far* );
 static Long GetHBondDatum( HBond __far* );
 #endif
 
-static void ResetFreqTable()
+static void ResetFreqTable(void)
 {
     register int i;
 
@@ -127,8 +126,7 @@ static void ResetFreqTable()
         Freq[i].count = 0;
 }
 
-static void IncFreqTable( datum )
-    Long datum;
+static void IncFreqTable( Long datum )
 {
     register Long count;
     register int i;
@@ -155,8 +153,7 @@ static void IncFreqTable( datum )
 }
 
 
-static Long GetBondDatum( bptr )
-    Bond __far *bptr;
+static Long GetBondDatum( Bond __far * bptr )
 {
     if( bptr->flag & CylinderFlag )
     {   return( DatCylFlag | bptr->radius );
@@ -167,8 +164,7 @@ static Long GetBondDatum( bptr )
     } else return( (Long)0 );
 }
 
-static Long GetHBondDatum( bptr )
-    HBond __far *bptr;
+static Long GetHBondDatum( HBond __far * bptr )
 {
     if( bptr->flag & CylinderFlag )
     {   return( DatCylFlag | bptr->radius );
@@ -183,16 +179,12 @@ static Long GetHBondDatum( bptr )
 static void WriteMolScriptAtomSel( Chain __far*, Group __far*, Atom __far* );
 #endif
 
-static void WriteMolScriptColour( r, g, b )
-    int r, g, b;
+static void WriteMolScriptColour( int r, int g, int b )
 {
     fprintf(OutFile," rgb %#g %#g %#g",r/255.0,g/255.0,b/255.0);
 }
 
-static void WriteMolScriptAtomSel( chain, group, aptr )
-    Chain __far *chain;
-    Group __far *group;
-    Atom __far *aptr;
+static void WriteMolScriptAtomSel( Chain __far * chain, Group __far * group, Atom __far * aptr )
 {
     register char *ptr;
     register int i;
@@ -211,7 +203,7 @@ static void WriteMolScriptAtomSel( chain, group, aptr )
     fprintf(OutFile,"%d",group->serno);
 }
 
-static void WriteMolScriptAtoms()
+static void WriteMolScriptAtoms(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -265,8 +257,7 @@ static void MolScriptSegment( ptr, src, dst, chain )
 }
 
 
-int WriteMolScriptFile( name )
-    char *name;
+int WriteMolScriptFile( char * name )
 {
     register Real temp;
     register Real psi, phi, theta;
@@ -413,7 +404,7 @@ static void WriteScriptHBonds( char*, HBond __far* );
 #endif
 
 
-static void WriteScriptAll()
+static void WriteScriptAll(void)
 {
     if( !SelectAll )
     {   fputs("select all\n",OutFile);
@@ -434,8 +425,7 @@ static void WriteScriptColour( ptr, col )
 }
 
 
-static void WriteScriptBetween( lo, hi )
-    int lo, hi;
+static void WriteScriptBetween( int lo, int hi )
 {
     if( lo != hi )
     {   fprintf(OutFile,"select (atomno>=%d) and (atomno<=%d)\n",lo,hi);
@@ -452,7 +442,7 @@ static void WriteScriptSelectBond( src, dst )
 }
 
 
-static void WriteScriptAtoms()
+static void WriteScriptAtoms(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -565,7 +555,7 @@ static void WriteScriptDatum( ptr, datum )
 }
 
 
-static void WriteScriptBonds()
+static void WriteScriptBonds(void)
 {
     register Bond __far *bptr;
     register Long defdat;
@@ -611,7 +601,7 @@ static void WriteScriptBonds()
             }
 }
 
-static void WriteScriptBackbone()
+static void WriteScriptBackbone(void)
 {
     register Chain __far *chain;
     register Bond __far *bptr;
@@ -659,7 +649,7 @@ static void WriteScriptBackbone()
             }
 }
 
-static void WriteScriptRibbons()
+static void WriteScriptRibbons(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -754,7 +744,7 @@ static void WriteScriptHBonds( obj, list )
             }
 }
 
-static void WriteScriptLabels()
+static void WriteScriptLabels(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -790,7 +780,7 @@ static void WriteScriptLabels()
 }
 
 
-static void WriteScriptMonitors()
+static void WriteScriptMonitors(void)
 {
     register Monitor *ptr;
     register int col;
@@ -824,8 +814,7 @@ static void WriteScriptMonitors()
 }
 
 
-int WriteScriptFile( name )
-    char *name;
+int WriteScriptFile( char * name )
 {
     register int theta,phi,psi;
     register char *ptr;
@@ -999,8 +988,7 @@ static void WriteKinemageLabels( Chain __far* );
 #endif
 
 
-static char *FindKinemageCol( r, g, b )
-    int r, g, b;
+static char *FindKinemageCol( int r, int g, int b )
 {
     register Long dist,best;
     register int dr,dg,db;
@@ -1027,8 +1015,7 @@ static char *FindKinemageCol( r, g, b )
 }
 
 
-static char *GetKinemageCol( col )
-    int col;
+static char *GetKinemageCol( int col )
 {
     register ShadeDesc *ptr;
 
@@ -1129,8 +1116,7 @@ static void OutputKinemageVector( src, dst, col )
 }
 
 
-static void WriteKinemageBonds( chain )
-    Chain __far *chain;
+static void WriteKinemageBonds( Chain __far * chain )
 {
     register Bond __far *bptr;
     register Bond __far *flag;
@@ -1171,8 +1157,7 @@ static void WriteKinemageBonds( chain )
 }
 
 
-static void WriteKinemageSpheres( chain )
-    Chain __far *chain;
+static void WriteKinemageSpheres( Chain __far * chain )
 {
     register Group __far *group;
     register Atom __far *aptr;
@@ -1205,15 +1190,13 @@ static void WriteKinemageSpheres( chain )
 }
 
 
-static void WriteKinemageRibbons( chain )
-    Chain __far *chain;
+static void WriteKinemageRibbons( Chain __far * chain )
 {
 }
 
 
 
-static void WriteKinemageLabels( chain )
-    Chain __far *chain;
+static void WriteKinemageLabels( Chain __far * chain )
 {
     register Group __far *group;
     register Atom __far *aptr;
@@ -1243,12 +1226,12 @@ static void WriteKinemageLabels( chain )
 }
 
 
-static void OutputKinemageUnitCell()
+static void OutputKinemageUnitCell(void)
 {
 }
 
 
-static void WriteKinemageData()
+static void WriteKinemageData(void)
 {
     register DotStruct __far *ptr;
     register HBond __far *hptr;
@@ -1396,8 +1379,7 @@ static void WriteKinemageData()
 }
 
 
-int WriteKinemageFile( name )
-    char *name;
+int WriteKinemageFile( char * name )
 {
     register Chain __far *chain;
     register Real zoom;

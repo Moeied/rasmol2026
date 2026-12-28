@@ -248,13 +248,13 @@ AddMSPeak( 77, 18.0, 0, 0, 2, 0, "m/z = 77: [C6H5]+ Phenyl Cation", "Cleavage of
 AddMSPeak( 65, 24.0, 0, 0, 3, 0, "m/z = 65: [C5H5]+ Cyclopentadienyl Cation", "Loss of neutral acetylene (C2H2, 26 Da) from m/z 91" );
 } else if( !strcasecmp(key, "acetone") || !strcasecmp(key, "ch3coch3") || !strcmp(key, "3") )
 {   snprintf( MSMolTitle, sizeof(MSMolTitle), "Acetone (CH3-C(=O)-CH3, M = 58 g/mol) - Acylium Base Peak" );
-AddMSAtom( 6, "C", 0x00909090, 14.0, -68.0,  36.0,  0.0, 0 ); /* 0: CH3 left /
-AddMSAtom( 6, "C", 0x00909090, 14.5,   0.0,   4.0,  0.0, 0 ); /* 1: C=O /
-AddMSAtom( 8, "O", 0x00EF4444, 15.0,   0.0, -58.0,  0.0, 0 ); /* 2: =O /
-AddMSAtom( 6, "C", 0x00909090, 14.0,  68.0,  36.0,  0.0, 1 ); /* 3: CH3 right /
-AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,-106.0,  14.0, 22.0, 0 ); /* 4 /
-AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,-102.0,  66.0,-22.0, 0 ); /* 5 /
-AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, 106.0,  14.0, 22.0, 1 ); /* 6 /
+AddMSAtom( 6, "C", 0x00909090, 14.0, -68.0,  36.0,  0.0, 0 ); // 0: CH3 left 
+AddMSAtom( 6, "C", 0x00909090, 14.5,   0.0,   4.0,  0.0, 0 ); // 1: C=O 
+AddMSAtom( 8, "O", 0x00EF4444, 15.0,   0.0, -58.0,  0.0, 0 ); // 2: =O 
+AddMSAtom( 6, "C", 0x00909090, 14.0,  68.0,  36.0,  0.0, 1 ); // 3: CH3 right 
+AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,-106.0,  14.0, 22.0, 0 ); // 4 
+AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,-102.0,  66.0,-22.0, 0 ); // 5 
+AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, 106.0,  14.0, 22.0, 1 ); // 6 
 AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, 102.0,  66.0,-22.0, 1 ); /* 7 */
 AddMSBond( 0, 1, 1, 0 ); AddMSBond( 1, 2, 2, 0 ); AddMSBond( 1, 3, 1, 1 );
 AddMSBond( 0, 4, 1, 0 ); AddMSBond( 0, 5, 1, 0 );
@@ -264,10 +264,10 @@ AddMSPeak( 43, 100.0, 0, 1, 1, 0, "m/z = 43: [CH3-C=O]+ Acylium Ion (Base Peak, 
 AddMSPeak( 15, 38.0, 0, 0, 1, 1, "m/z = 15: [CH3]+ Methyl Cation", "Charge remains on methyl fragment after C-C cleavage" );
 } else if( !strcasecmp(key, "pentane") || !strcasecmp(key, "c5h12") || !strcmp(key, "4") )
 {   snprintf( MSMolTitle, sizeof(MSMolTitle), "Pentane (C5H12, M = 72 g/mol) - Alkane Chain Cleavage" );
-AddMSAtom( 6, "C", 0x00909090, 14.0,-112.0,  14.0,  0.0, 0 ); /* 0: C1 /
-AddMSAtom( 6, "C", 0x00909090, 14.0, -56.0, -14.0,  0.0, 0 ); /* 1: C2 /
-AddMSAtom( 6, "C", 0x00909090, 14.0,   0.0,  14.0,  0.0, 0 ); /* 2: C3 /
-AddMSAtom( 6, "C", 0x00909090, 14.0,  56.0, -14.0,  0.0, 1 ); /* 3: C4 /
+AddMSAtom( 6, "C", 0x00909090, 14.0,-112.0,  14.0,  0.0, 0 ); // 0: C1 
+AddMSAtom( 6, "C", 0x00909090, 14.0, -56.0, -14.0,  0.0, 0 ); // 1: C2 
+AddMSAtom( 6, "C", 0x00909090, 14.0,   0.0,  14.0,  0.0, 0 ); // 2: C3 
+AddMSAtom( 6, "C", 0x00909090, 14.0,  56.0, -14.0,  0.0, 1 ); // 3: C4 
 AddMSAtom( 6, "C", 0x00909090, 14.0, 112.0,  14.0,  0.0, 1 ); /* 4: C5 */
 AddMSBond( 0, 1, 1, 0 ); AddMSBond( 1, 2, 1, 2 );
 AddMSBond( 2, 3, 1, 1 ); AddMSBond( 3, 4, 1, 3 );
@@ -286,11 +286,11 @@ for( gr = ch->glist; gr; gr = gr->gnext )
 for( ap = gr->alist; ap; ap = ap->anext ) nAtoms++;
 }
 snprintf( MSMolTitle, sizeof(MSMolTitle), "Loaded PDB Peptide Fragmentation (Residues:%d, Atoms:%d)", nRes, nAtoms );
-AddMSAtom( 7, "N", 0x003B82F6, 14.5, -96.0, -12.0,  0.0, 0 ); /* 0: N /
-AddMSAtom( 6, "C", 0x00909090, 14.0, -40.0,  14.0,  0.0, 0 ); /* 1: Ca /
-AddMSAtom( 6, "C", 0x00909090, 14.5,  16.0, -10.0,  0.0, 0 ); /* 2: C=O /
-AddMSAtom( 8, "O", 0x00EF4444, 14.5,  16.0, -64.0,  0.0, 0 ); /* 3: =O /
-AddMSAtom( 7, "N", 0x003B82F6, 14.5,  74.0,  14.0,  0.0, 1 ); /* 4: N' /
+AddMSAtom( 7, "N", 0x003B82F6, 14.5, -96.0, -12.0,  0.0, 0 ); // 0: N 
+AddMSAtom( 6, "C", 0x00909090, 14.0, -40.0,  14.0,  0.0, 0 ); // 1: Ca 
+AddMSAtom( 6, "C", 0x00909090, 14.5,  16.0, -10.0,  0.0, 0 ); // 2: C=O 
+AddMSAtom( 8, "O", 0x00EF4444, 14.5,  16.0, -64.0,  0.0, 0 ); // 3: =O 
+AddMSAtom( 7, "N", 0x003B82F6, 14.5,  74.0,  14.0,  0.0, 1 ); // 4: N' 
 AddMSAtom( 6, "C", 0x00909090, 14.0, 128.0, -12.0,  0.0, 1 ); /* 5: Ca' */
 AddMSBond( 0, 1, 1, 0 ); AddMSBond( 1, 2, 1, 2 ); AddMSBond( 2, 3, 2, 0 );
 AddMSBond( 2, 4, 1, 1 ); AddMSBond( 4, 5, 1, 0 );
@@ -299,18 +299,18 @@ AddMSPeak( 114, 100.0, 0, 1, 1, 0, "m/z = 114: b-Ion [H2N-CHR-C=O]+ (Base Peak)"
 AddMSPeak(  86, 68.0, 0, 0, 2, 0, "m/z = 86: a-Ion / Immonium Ion [H2N=CHR]+", "Loss of CO (28 Da) from b-ion (Ca - C=O cleavage)" );
 AddMSPeak(  73, 54.0, 0, 0, 1, 1, "m/z = 73: y-Ion C-Terminal Fragment", "Charge retained on C-terminal amine fragment" );
 } else if( strcasecmp(key, "ethanol") && strcmp(key, "1") && BuildAlgorithmicMSFromFormula(key) )
-{   /* Bygd algoritmisk fra brukerens formel /
+{   // Bygd algoritmisk fra brukerens formel 
 } else
-{   / Standard: Etanol (CH3-CH2-OH, M = 46 g/mol) /
+{   // Standard: Etanol (CH3-CH2-OH, M = 46 g/mol)
 snprintf( MSMolTitle, sizeof(MSMolTitle), "Ethanol (CH3-CH2-OH, M = 46 g/mol) - Alpha Cleavage" );
-AddMSAtom( 6, "C", 0x00909090, 14.0, -64.0,  12.0,  0.0, 0 ); /* 0: CH3 /
-AddMSAtom( 6, "C", 0x00909090, 14.0,   6.0, -12.0,  0.0, 1 ); /* 1: CH2 /
-AddMSAtom( 8, "O", 0x00EF4444, 15.0,  72.0,  16.0,  0.0, 1 ); /* 2: O /
-AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, 114.0, -14.0,  0.0, 1 ); /* 3: H(O) /
-AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,-102.0, -16.0, 24.0, 0 ); /* 4: H(CH3) /
-AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, -96.0,  46.0,-24.0, 0 ); /* 5: H(CH3) /
-AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, -58.0,  48.0, 28.0, 0 ); /* 6: H(CH3) /
-AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,   6.0, -52.0, 26.0, 1 ); /* 7: H(CH2) /
+AddMSAtom( 6, "C", 0x00909090, 14.0, -64.0,  12.0,  0.0, 0 ); // 0: CH3 
+AddMSAtom( 6, "C", 0x00909090, 14.0,   6.0, -12.0,  0.0, 1 ); // 1: CH2 
+AddMSAtom( 8, "O", 0x00EF4444, 15.0,  72.0,  16.0,  0.0, 1 ); // 2: O 
+AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, 114.0, -14.0,  0.0, 1 ); // 3: H(O) 
+AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,-102.0, -16.0, 24.0, 0 ); // 4: H(CH3) 
+AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, -96.0,  46.0,-24.0, 0 ); // 5: H(CH3) 
+AddMSAtom( 1, "H", 0x00F8FAFC,  9.5, -58.0,  48.0, 28.0, 0 ); // 6: H(CH3) 
+AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,   6.0, -52.0, 26.0, 1 ); // 7: H(CH2) 
 AddMSAtom( 1, "H", 0x00F8FAFC,  9.5,   6.0, -52.0,-26.0, 1 ); /* 8: H(CH2) */
 AddMSBond( 0, 1, 1, 1 ); AddMSBond( 1, 2, 1, 3 ); AddMSBond( 2, 3, 1, 2 );
 AddMSBond( 0, 4, 1, 0 ); AddMSBond( 0, 5, 1, 0 ); AddMSBond( 0, 6, 1, 0 );

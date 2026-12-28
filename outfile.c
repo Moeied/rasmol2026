@@ -160,8 +160,7 @@ static int VectCol;
 void SetFileInfo( char*, OSType, OSType, short );
 #endif
 
-static void FatalOutputError( ptr )
-    char *ptr;
+static void FatalOutputError( char * ptr )
 {
     if( CommandActive ) WriteChar('\n');
     WriteString("Output Error: Unable to create file `");
@@ -176,28 +175,24 @@ static void WriteLSBLong( Card );
 static void WriteMSBLong( Card );
 #endif
 
-static void WriteByte( val )
-    int val;
+static void WriteByte( int val )
 {
     putc( val, OutFile );
 }
 
-static void WriteLSBShort( val )
-    int val;
+static void WriteLSBShort( int val )
 {
     putc( val&0xff, OutFile );
     putc( (val>>8)&0xff, OutFile );
 }
 
-static void WriteMSBShort( val )
-    int val;
+static void WriteMSBShort( int val )
 {
     putc( (val>>8)&0xff, OutFile );
     putc( val&0xff, OutFile );
 }
 
-static void WriteLSBLong( val )
-    Card val;
+static void WriteLSBLong( Card val )
 {
     putc((int)(val&0xff),OutFile);
     putc((int)((val>>8) &0xff),OutFile);
@@ -205,8 +200,7 @@ static void WriteLSBLong( val )
     putc((int)((val>>24)&0xff),OutFile);
 }
 
-static void WriteMSBLong( val )
-    Card val;
+static void WriteMSBLong( Card val )
 {
     putc((int)((val>>24)&0xff),OutFile);
     putc((int)((val>>16)&0xff),OutFile);
@@ -215,7 +209,7 @@ static void WriteMSBLong( val )
 }
 
 
-static void CalcInvColourMap()
+static void CalcInvColourMap(void)
 {
 #ifdef EIGHTBIT
     register int i;
@@ -228,7 +222,7 @@ static void CalcInvColourMap()
 
 
 #ifdef EIGHTBIT
-static int CompactColourMap()
+static int CompactColourMap(void)
 {
     register Pixel __huge *ptr;
     register Long pos, count;
@@ -268,8 +262,7 @@ static int CompactColourMap()
 
 
 
-static void WritePPMWord( i )
-    int i;
+static void WritePPMWord( int i )
 {
     if( i>99 )
     {   putc((i/100)+'0',OutFile); i %= 100;
@@ -354,8 +347,7 @@ int WritePPMFile( name, raw )
 }
 
 
-static void WriteGIFCode( code )
-    int code;
+static void WriteGIFCode( int code )
 {
     register int max;
 
@@ -381,8 +373,7 @@ static void WriteGIFCode( code )
     }
 }
 
-int WriteGIFFile( name )
-    char *name;
+int WriteGIFFile( char * name )
 {
     register int i,j,cols;
     register int pref,next,last;
@@ -537,7 +528,7 @@ int WriteGIFFile( name )
 
 
 
-static void FlushRastRLE()
+static void FlushRastRLE(void)
 {
     if( RLEChar==RAS_RLE )
     {   if( RLEOutput )
@@ -558,8 +549,7 @@ static void FlushRastRLE()
 }
 
 
-static void WriteRastRLECode( val )
-    int val;
+static void WriteRastRLECode( int val )
 {
     if( RLEEncode )
     {   if( !RLELength )
@@ -573,7 +563,7 @@ static void WriteRastRLECode( val )
     } else WriteByte(val);
 }
 
-static void WriteRastRLEPad()
+static void WriteRastRLEPad(void)
 {
     if( RLEEncode )
     {   if( !RLELength || (RLELength==256) )
@@ -583,8 +573,7 @@ static void WriteRastRLEPad()
 }
 
 
-static void WriteRastData( output )
-    int output;
+static void WriteRastData( int output )
 {
     register Pixel __huge *ptr;
     register int x,y,pad;
@@ -633,9 +622,7 @@ static void WriteRastData( output )
 
 
 
-int WriteRastFile( name, encode )
-    char *name;
-    int encode;
+int WriteRastFile( char * name, int encode )
 {
     register int i,size,cols;
 
@@ -702,8 +689,7 @@ int WriteRastFile( name, encode )
 }
 
 
-static void OutputEPSFByte( val )
-    int val;
+static void OutputEPSFByte( int val )
 {
     static char *hex = "0123456789ABCDEF";
 
@@ -715,8 +701,7 @@ static void OutputEPSFByte( val )
     }
 }
 
-static void EncodeEPSFPixel( val, col )
-    int val, col;
+static void EncodeEPSFPixel( int val, int col )
 {
     register int r, g, b;
     register int i;
@@ -953,7 +938,7 @@ int WriteEPSFFile( name, col, compr )
 
 
 /* Flush AbsMode buffer */
-static void FlushBMPBuffer()
+static void FlushBMPBuffer(void)
 {
     if( RLEOutput )
     {   WriteByte(0x00);
@@ -966,7 +951,7 @@ static void FlushBMPBuffer()
 }
 
 /* Flush RLEMode buffer */
-static void FlushBMPPackets()
+static void FlushBMPPackets(void)
 {
     register int i;
     
@@ -982,7 +967,7 @@ static void FlushBMPPackets()
     BMPCount = BMPTotal = 0;
 }
 
-static void ProcessBMPPacket()
+static void ProcessBMPPacket(void)
 {
     register int cost;
     register int i,j;
@@ -1025,8 +1010,7 @@ static void ProcessBMPPacket()
 }
  
 /* Collect pixels into RLE Packets */
-static void WriteBMPCode( val )
-    int val;
+static void WriteBMPCode( int val )
 {
     if( !RLELength )
     {   RLELength = 1;
@@ -1040,8 +1024,7 @@ static void WriteBMPCode( val )
 	    RLELength++;
 }
 
-static void WriteBMPData( output )
-    int output;
+static void WriteBMPData( int output )
 {
     register Pixel __huge *ptr;
     register int x,y;
@@ -1080,8 +1063,7 @@ static void WriteBMPData( output )
 
 
     
-int WriteBMPFile( name )
-    char *name;
+int WriteBMPFile( char * name )
 {
     register Pixel __huge *ptr;
     register int x,y,i,raw;
@@ -1226,10 +1208,7 @@ static int FindDepth( item, type )
 }
 
 
-static void DepthSort( data, type, count )
-    PSItemPtr __far *data;
-    char __far *type;
-    int count;
+static void DepthSort( PSItemPtr __far * data, char __far * type, int count )
 {
     register char ttmp;
     register void __far *dtmp;
@@ -1275,8 +1254,7 @@ static void WritePSItems( PSItemPtr __far*, char __far*, int );
 #endif
 
 
-static int ClipVectSphere( ptr )
-    Atom __far *ptr;
+static int ClipVectSphere( Atom __far * ptr )
 {
     register int rad;
 
@@ -1290,9 +1268,7 @@ static int ClipVectSphere( ptr )
 }
 
 
-static int ClipVectBond( src, dst )
-    Atom __far *src;
-    Atom __far *dst;
+static int ClipVectBond( Atom __far * src, Atom __far * dst )
 {
     if( !src || !dst )  return( True );
     if( (src->x<0) && (dst->x<0) )  return( True );
@@ -1304,8 +1280,7 @@ static int ClipVectBond( src, dst )
 
 
 
-static void WriteVectColour( col )
-    int col;
+static void WriteVectColour( int col )
 {
     if( col != VectCol )
     {   fprintf(OutFile,"%g ",(Real)RLut[col]/255.0);
@@ -1346,10 +1321,7 @@ static int VectClipContain( x, y )
 }
 
 
-static void WriteVectSphere( data, type, index )
-    PSItemPtr __far*data; 
-    char __far *type;
-    int index;
+static void WriteVectSphere( PSItemPtr __far * data, char __far * type, int index )
 {
     register int ecount, count;
     register Atom __far *atm;
@@ -1531,10 +1503,7 @@ static void WriteVectSphere( data, type, index )
 }
 
 
-static void WriteVectWire( src, dst, col, dash )
-    Atom __far *src;
-    Atom __far *dst;
-    int col, dash;
+static void WriteVectWire( Atom __far * src, Atom __far * dst, int col, int dash )
 {
     register Atom __far *tmp;
     register Real radius;
@@ -1631,10 +1600,7 @@ static void WriteVectWire( src, dst, col, dash )
 }
 
 
-static void WriteVectStick( src, dst, col, rad )
-    Atom __far *src;  
-    Atom __far *dst;
-    int col, rad;
+static void WriteVectStick( Atom __far * src, Atom __far * dst, int col, int rad )
 {
     register Atom __far *tmp;
     register Real midx, midy;
@@ -1786,7 +1752,7 @@ static void WriteVectStick( src, dst, col, rad )
 }
 
 
-static void WriteVectDots()
+static void WriteVectDots(void)
 {
     register DotStruct __far *ptr;
     register Real x,y,z;
@@ -1825,7 +1791,7 @@ static void WriteVectDots()
 }
 
 
-static void WriteVectLabels()
+static void WriteVectLabels(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -1855,7 +1821,7 @@ static void WriteVectLabels()
 }
 
 
-static void WriteVectMonitors()
+static void WriteVectMonitors(void)
 {
     register Atom __far *s;
     register Atom __far *d;
@@ -1907,7 +1873,7 @@ static void WriteVectMonitors()
 }
 
 
-static Long CountPSItems()
+static Long CountPSItems(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -1961,9 +1927,7 @@ static Long CountPSItems()
 }
 
 
-static void FetchPSItems( data, type )
-    PSItemPtr __far *data;
-    char __far *type;
+static void FetchPSItems( PSItemPtr __far * data, char __far * type )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -2029,10 +1993,7 @@ static void FetchPSItems( data, type )
 }
 
 
-static void WritePSItems( data, type, count )
-    PSItemPtr __far *data;
-    char __far *type;
-    int count;
+static void WritePSItems( PSItemPtr __far * data, char __far * type, int count )
 {
     register HBond __far *hbond;
     register Bond __far *bond;
@@ -2084,8 +2045,7 @@ static void WritePSItems( data, type, count )
 
 
 
-int WriteVectPSFile( name )
-    char *name;
+int WriteVectPSFile( char * name )
 {
     register Real ambi;
     register Real temp, inten;
@@ -2285,7 +2245,7 @@ int WriteVectPSFile( name )
 
 
 
-static void FlushPICTBuffer()
+static void FlushPICTBuffer(void)
 {
     if( PacketLen )
     {   if( RLEOutput )
@@ -2297,7 +2257,7 @@ static void FlushPICTBuffer()
 }
 
 
-static void FlushPICTPacket()
+static void FlushPICTPacket(void)
 {
     register int i;
 
@@ -2317,8 +2277,7 @@ static void FlushPICTPacket()
 }
 
 
-static void WritePICTCode( val )
-    int val;
+static void WritePICTCode( int val )
 {
     if( !RLELength )
     {   RLEChar = val;
@@ -2330,7 +2289,7 @@ static void WritePICTCode( val )
     } else RLELength++;
 }
 
-static void WritePICTData()
+static void WritePICTData(void)
 {
 #ifndef EIGHTBIT
     register Pixel data;
@@ -2424,8 +2383,7 @@ static void WritePICTData()
 }
 
 
-int WritePICTFile( name )
-    char *name;
+int WritePICTFile( char * name )
 {
 #ifdef EIGHTBIT
     register int j,r,g,b;
@@ -2549,7 +2507,7 @@ int WritePICTFile( name )
 }
 
 
-static void FlushIRISBuffer()
+static void FlushIRISBuffer(void)
 {
     if( PacketLen )
     {   if( RLEOutput )
@@ -2561,7 +2519,7 @@ static void FlushIRISBuffer()
 }
 
 
-static void FlushIRISPacket()
+static void FlushIRISPacket(void)
 {
     register int i;
 
@@ -2582,8 +2540,7 @@ static void FlushIRISPacket()
 }
 
 
-static void WriteIRISCode( val )
-    int val;
+static void WriteIRISCode( int val )
 {
     if( !RLELength )
     {   RLELength = 1;
@@ -2596,8 +2553,7 @@ static void WriteIRISCode( val )
 }
 
 
-int WriteIRISFile( name )
-    char *name;
+int WriteIRISFile( char * name )
 {
     register Long __far *rowstart;
     register short __far *rowsize;
@@ -2779,7 +2735,7 @@ int WriteIRISFile( name )
 }
 
 
-void InitialiseOutFile()
+void InitialiseOutFile(void)
 {
 #if defined(IBMPC) || defined(APPLEMAC)
     /* Allocate Tables on FAR Heap */

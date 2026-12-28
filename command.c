@@ -163,7 +163,7 @@ void InterruptPauseCommand();
 void ResumePauseCommand();
 
 
-static void UpdateLine()
+static void UpdateLine(void)
 {
     register int i;
 
@@ -174,7 +174,7 @@ static void UpdateLine()
 	WriteChar(0x08);
 }
 
-static void CopyHistory()
+static void CopyHistory(void)
 {
     register int i;
 
@@ -197,8 +197,7 @@ static void CopyHistory()
 }
 
 
-int ProcessCharacter( ch )
-    int ch;
+int ProcessCharacter( int ch )
 {
     register int i;
 
@@ -309,8 +308,7 @@ int ProcessCharacter( ch )
 }
 
 
-void ResetCommandLine( state )
-     int state;
+void ResetCommandLine( int state )
 {
     if( state )
     {   EnableMenus(state==1);
@@ -334,8 +332,7 @@ void ResetCommandLine( state )
 
 
 
-static void CommandError( error )
-    register char *error;
+static void CommandError( char * error )
 {
     register char *ptr;
     char buffer[40];
@@ -380,8 +377,7 @@ static void CommandError( error )
 
 
 #if !defined(IBMPC) && !defined(APPLEMAC) && !defined(VMS)
-static int IsSecure( ch )
-    int ch;
+static int IsSecure( int ch )
 {
     switch( ch )
     {   /* Dangerous characters in UNIX "popen"!  */
@@ -395,8 +391,7 @@ static int IsSecure( ch )
 #endif
 
 
-static char *ProcessFileName( name )
-    char *name;
+static char *ProcessFileName( char * name )
 {
 #if !defined(IBMPC) && !defined(VMS) && !defined(APPLEMAC)
     #ifndef _WIN32
@@ -469,8 +464,7 @@ static char *ProcessFileName( name )
 static char *FileExt[MaxFileExt] = { "", ".Z", ".gz", ".z" };
 #endif
 
-static FILE *OpenDataFile( begin, end )
-    char *begin, *end;
+static FILE *OpenDataFile( char * begin, char *end )
 {
     register FILE *fp;
 #if !defined(IBMPC) && !defined(APPLEMAC) && !defined(VMS)
@@ -492,8 +486,7 @@ static FILE *OpenDataFile( begin, end )
 
 
 /* Case insensitive comparison of a filename extension (no leading dot) */
-static int ExtensionIs( ext, name )
-    char *ext, *name;
+static int ExtensionIs( char * ext, char *name )
 {
     while( *ext && *name )
     {   if( ToUpper(*ext) != ToUpper(*name) )
@@ -510,8 +503,7 @@ static int ExtensionIs( ext, name )
  * the extension isn't recognised, so the caller can fall back to
  * its own default (traditionally FormatPDB).
  */
-int GuessMoleculeFormat( name )
-    char *name;
+int GuessMoleculeFormat( char * name )
 {
     register char *ext;
     register char *ptr;
@@ -531,9 +523,7 @@ int GuessMoleculeFormat( name )
 }
 
 
-int FetchFile( format, info, name )
-    int format, info;
-    char *name;
+int FetchFile( int format, int info, char * name )
 {
 #ifndef APPLEMAC
 #if !defined(IBMPC) && !defined(VMS)
@@ -599,8 +589,8 @@ int FetchFile( format, info, name )
 	        {   if( *(dst-1) != DirChar )
 		        *dst++ = DirChar;
                     tmp = DataFileName;
-                    while( *dst = *tmp++ ) dst++;
-	            if( fp = OpenDataFile(buffer,dst) )
+                    while( (*dst = *tmp++) ) dst++;
+	            if(( fp = OpenDataFile(buffer,dst)) )
 	            {   strcpy(DataFileName,buffer);
                         break;
 	            }
@@ -725,8 +715,7 @@ int FetchFile( format, info, name )
 }
 
 
-void LoadScriptFile( fp, name )
-    FILE *fp;  char *name;
+void LoadScriptFile( FILE * fp, char * name )
 {
     register char *ptr;
     register int ch,len;
@@ -798,8 +787,7 @@ static int PrefixString( str1, str2 )
 }
 
 
-static HlpEntry __far *EnterHelpInfo( text )
-    register char *text;
+static HlpEntry __far *EnterHelpInfo( char * text )
 {
     register HlpEntry __far * __far *tmp;
     register HlpEntry __far *ptr;
@@ -863,7 +851,7 @@ static HlpEntry __far *EnterHelpInfo( text )
     return( ptr );
 }
 
-static void InitHelpFile()
+static void InitHelpFile(void)
 {
     register char *src,*dst;
     register HlpEntry __far *fix;
@@ -948,7 +936,7 @@ static void InitHelpFile()
     fclose(fp);
 }
 
-static void FindHelpInfo()
+static void FindHelpInfo(void)
 {
     register HlpEntry __far * __far *tmp;
     register HlpEntry __far *ptr;
@@ -1029,7 +1017,7 @@ static void FindHelpInfo()
 }
 
 
-static int LookUpKeyword()
+static int LookUpKeyword(void)
 {
     register int mid,res;
     register int lo, hi;
@@ -1053,7 +1041,7 @@ static int LookUpKeyword()
 }
 
 
-static int FetchToken()
+static int FetchToken(void)
 {
     register char ch;
 
@@ -1105,8 +1093,7 @@ static int FetchToken()
 }
 
 
-static int NextIf( token, error )
-    int token, error;
+static int NextIf( int token, int error )
 {
     if( FetchToken()!=token )
     {   CommandError(ErrorMsg[error]);
@@ -1115,8 +1102,7 @@ static int NextIf( token, error )
 }
 
 
-static void FetchFloat( value, scale )
-    Long value;  int scale;
+static void FetchFloat( Long value, int scale )
 {
     register int count;
     register int mant;
@@ -1142,7 +1128,7 @@ static void FetchFloat( value, scale )
 }
 
 
-static int ParseColour()
+static int ParseColour(void)
 {
     switch( CurToken )
     {   case(BlueTok):        RVal=0;   GVal=0;   BVal=255; break;
@@ -1189,8 +1175,7 @@ static int ParseColour()
 }
 
 
-static void CentreZoneExpr( expr )
-    Expr *expr;
+static void CentreZoneExpr( Expr * expr )
 {
     register Real x, y, z;
     register Long count;
@@ -1222,8 +1207,7 @@ static void CentreZoneExpr( expr )
 }
 
 
-static Expr *ParseRange( neg )
-    int neg;
+static Expr *ParseRange( int neg )
 {
     register Expr *tmp1,*tmp2;
     register char ch;
@@ -1290,8 +1274,7 @@ static Expr *ParseRange( neg )
 }
 
 
-static Expr *ParseExpression( level )
-    int level;
+static Expr *ParseExpression( int level )
 {
     register Expr *tmp1,*tmp2;
     register int done, pred;
@@ -1528,7 +1511,7 @@ static Expr *ParseExpression( level )
     return( (Expr*)NULL );
 }
 
-static void ExecuteSetCommand()
+static void ExecuteSetCommand(void)
 {
     register int option;
 
@@ -1982,7 +1965,7 @@ static void ExecuteSetCommand()
 }
 
 
-static void ExecuteColourCommand()
+static void ExecuteColourCommand(void)
 {
     register int flag;
 
@@ -2157,7 +2140,7 @@ static void ExecuteColourCommand()
 }
 
 
-static void ExecuteShowCommand()
+static void ExecuteShowCommand(void)
 {
     register Chain __far *chn;
     register Group __far *grp;
@@ -2243,7 +2226,7 @@ static void ExecuteShowCommand()
     }
 }
 
-void ZapDatabase()
+void ZapDatabase(void)
 {
     register int i;
 
@@ -2281,8 +2264,7 @@ void ZapDatabase()
 }
 
 
-static void WriteImageFile( name, type )
-    char *name;  int type;
+static void WriteImageFile( char * name, int type )
 {
     if( !type )
 #ifdef EIGHTBIT
@@ -2313,7 +2295,7 @@ static void WriteImageFile( name, type )
 }
 
 
-void ExecutePauseCommand()
+void ExecutePauseCommand(void)
 {
     /* Ignore Pause Commands via IPC! */
     if( LineStack[FileDepth] )
@@ -2327,7 +2309,7 @@ void ExecutePauseCommand()
     }
 }
 
-void ResumePauseCommand()
+void ResumePauseCommand(void)
 {
     register int ch,len;
     register FILE *fp;
@@ -2377,7 +2359,7 @@ void ResumePauseCommand()
 }
 
 
-void InterruptPauseCommand()
+void InterruptPauseCommand(void)
 {
     WriteString("*** RasMol script interrupted! ***\n\n");
     CommandActive = False;
@@ -2397,8 +2379,7 @@ void InterruptPauseCommand()
 
 
 
-static void ExecuteConnect( flag )
-    int flag;
+static void ExecuteConnect( int flag )
 {
     register Bond __far *bptr;
     register int info;
@@ -2420,7 +2401,7 @@ static void ExecuteConnect( flag )
 #endif
 
 
-int ExecuteCommand()
+int ExecuteCommand(void)
 {
     register char *param;
     register int option;
@@ -3273,8 +3254,7 @@ int ExecuteCommand()
 #endif
 
 
-int ExecuteIPCCommand( ptr )
-    char __huge *ptr;
+int ExecuteIPCCommand( char __huge * ptr )
 {
     register char *src,*dst;
     register int stat,result;
@@ -3366,7 +3346,7 @@ int ExecuteIPCCommand( ptr )
 }
 
 
-void InitialiseCommand()
+void InitialiseCommand(void)
 {
     MaxHist = MinHist = 1;
     HistBuff[0] = 0;

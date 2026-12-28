@@ -170,7 +170,7 @@ static Real Zoom;
 
 
 
-void DetermineClipping()
+void DetermineClipping(void)
 {
     register int temp;
     register int max;
@@ -189,8 +189,7 @@ void DetermineClipping()
 
 
 
-void SetRadiusValue( rad )
-    int rad;
+void SetRadiusValue( int rad )
 {
     register int irad,change;
     register Chain __far *chain;
@@ -227,7 +226,7 @@ void SetRadiusValue( rad )
     }
 }
 
-void SetRadiusTemperature()
+void SetRadiusTemperature(void)
 {
     register int rad,irad,change;
     register Chain __far *chain;
@@ -268,7 +267,7 @@ void SetRadiusTemperature()
 }
 
 
-void SetVanWaalRadius()
+void SetVanWaalRadius(void)
 {
     register int rad,change;
     register Chain __far *chain;
@@ -307,7 +306,7 @@ void SetVanWaalRadius()
 }
 
 
-void DisableSpacefill()
+void DisableSpacefill(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -336,8 +335,7 @@ void DisableSpacefill()
 
 
 
-void EnableWireframe( mask, rad )
-    int mask, rad;
+void EnableWireframe( int mask, int rad )
 {
     register Bond __far *bptr;
     register int flag, irad;
@@ -374,7 +372,7 @@ void EnableWireframe( mask, rad )
 }
 
 
-void DisableWireframe()
+void DisableWireframe(void)
 {
     register Bond __far *bptr;
     register int flag;
@@ -402,8 +400,7 @@ void DisableWireframe()
 }
 
 
-void EnableBackbone( mask, rad )
-    int mask, rad;
+void EnableBackbone( int mask, int rad )
 {
     register Chain __far *chain;
     register Bond __far *bptr;
@@ -430,7 +427,7 @@ void EnableBackbone( mask, rad )
 }
 
 
-void DisableBackbone()
+void DisableBackbone(void)
 {
     register Chain __far *chain;
     register Bond __far *bptr;
@@ -448,8 +445,7 @@ void DisableBackbone()
 }
 
 
-void SetHBondStatus( hbonds, enable, rad )
-    int hbonds, enable, rad;
+void SetHBondStatus( int hbonds, int enable, int rad )
 {
     register HBond __far *list;
     register HBond __far *ptr;
@@ -489,8 +485,7 @@ void SetHBondStatus( hbonds, enable, rad )
 }
 
 
-void SetRibbonStatus( enable, flag, width )
-    int enable, flag, width;
+void SetRibbonStatus( int enable, int flag, int width )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -557,7 +552,7 @@ void SetRibbonStatus( enable, flag, width )
 }
 
 
-void SetRibbonCartoons()
+void SetRibbonCartoons(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -605,7 +600,7 @@ void SetRibbonCartoons()
 }
 
 
-void SetTraceTemperature()
+void SetTraceTemperature(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -671,7 +666,7 @@ void SetTraceTemperature()
 /* Atom Selection Functions! */
 /*===========================*/
 
-static void DisplaySelectCount()
+static void DisplaySelectCount(void)
 {
     char buffer[40];
 
@@ -694,8 +689,7 @@ static void DisplaySelectCount()
 }
 
 
-void SelectZone( mask )
-    int mask;
+void SelectZone( int mask )
 {
     register Bond __far *bptr;
     register Chain __far *chain;
@@ -727,8 +721,7 @@ void SelectZone( mask )
 }
 
 
-void RestrictZone( mask )
-    int mask;
+void RestrictZone( int mask )
 {
     register Bond __far *bptr;
     register Chain __far *chain;
@@ -810,8 +803,7 @@ void RestrictZone( mask )
 }
 
 
-void SelectZoneExpr( expr )
-    Expr *expr;
+void SelectZoneExpr( Expr * expr )
 {
     register Bond __far *bptr;
 
@@ -841,8 +833,7 @@ void SelectZoneExpr( expr )
 }
 
 
-void RestrictZoneExpr( expr )
-    Expr *expr;
+void RestrictZoneExpr( Expr * expr )
 {
     register Bond __far *bptr;
     register Chain __far *chain;
@@ -927,8 +918,7 @@ void RestrictZoneExpr( expr )
 
 
 
-int DefineShade( r, g, b )
-    unsigned char r, g, b;
+int DefineShade( unsigned char r, unsigned char g, unsigned char b )
 {
     register int d,dr,dg,db;
     register int dist,best;
@@ -973,8 +963,7 @@ int DefineShade( r, g, b )
 }
 
 
-void ScaleColourMap( count )
-    int count;
+void ScaleColourMap( int count )
 {
     register Real hue;
     register int fract, sextant;
@@ -1011,8 +1000,7 @@ void ScaleColourMap( count )
 }
 
 
-static void SetLutEntry( i, r, g, b )
-    int i, r, g, b;
+static void SetLutEntry( int i, int r, int g, int b )
 {
     ULut[i] = True;
     RLut[i] = r;
@@ -1027,8 +1015,7 @@ static void SetLutEntry( i, r, g, b )
 }
 
 
-static Real Power( x, y )
-    Real x; int y;
+static Real Power( Real x, int y )
 {
     register Real result;
 
@@ -1041,7 +1028,7 @@ static Real Power( x, y )
 }
 
 
-void DefineColourMap()
+void DefineColourMap(void)
 {
     register Real diffuse,fade;
     register Real temp,inten;
@@ -1117,7 +1104,7 @@ void DefineColourMap()
 }
 
 
-void ResetColourMap()
+void ResetColourMap(void)
 {
     register int i;
 
@@ -1141,7 +1128,7 @@ void ResetColourMap()
 }
 
 
-void ColourBondNone()
+void ColourBondNone(void)
 {
     register Bond __far *bptr;
 
@@ -1154,8 +1141,7 @@ void ColourBondNone()
 }
 
 
-void ColourBondAttrib( r, g, b )
-    int r, g, b;
+void ColourBondAttrib( int r, int g, int b )
 {
     register Bond __far *bptr;
     register int shade,col;
@@ -1177,7 +1163,7 @@ void ColourBondAttrib( r, g, b )
 }
 
 
-void ColourBackNone()
+void ColourBackNone(void)
 {
     register Chain __far *chain;
     register Bond __far *bptr;
@@ -1199,8 +1185,7 @@ void ColourBackNone()
 }
 
 
-void ColourBackAttrib( r, g, b )
-    int r, g, b;
+void ColourBackAttrib( int r, int g, int b )
 {
     register int shade,col;
     register Chain __far *chain;
@@ -1220,8 +1205,7 @@ void ColourBackAttrib( r, g, b )
 }
 
 
-void ColourHBondNone( hbonds )
-    int hbonds;
+void ColourHBondNone( int hbonds )
 {
     register HBond __far *list;
     register HBond __far *ptr;
@@ -1259,7 +1243,7 @@ void ColourHBondNone( hbonds )
         }
 }
 
-void ColourHBondType()
+void ColourHBondType(void)
 {
     register HBond __far *ptr;
     register ShadeRef *ref;
@@ -1295,8 +1279,7 @@ void ColourHBondType()
 }
 
 
-void ColourHBondAttrib( hbonds, r, g, b )
-    int hbonds, r, g, b;
+void ColourHBondAttrib( int hbonds, int r, int g, int b )
 {
     register HBond __far *list;
     register HBond __far *ptr;
@@ -1327,8 +1310,7 @@ void ColourHBondAttrib( hbonds, r, g, b )
 }
 
 
-void ColourRibbonNone( flag )
-    int flag;
+void ColourRibbonNone( int flag )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -1359,8 +1341,7 @@ void ColourRibbonNone( flag )
 }
 
 
-void ColourRibbonAttrib( flag, r, g, b )
-    int flag, r, g, b;
+void ColourRibbonAttrib( int flag, int r, int g, int b )
 {
     register int shade, col;
     register Chain __far *chain;
@@ -1395,7 +1376,7 @@ void ColourRibbonAttrib( flag, r, g, b )
 }
 
 
-void ColourMonitNone()
+void ColourMonitNone(void)
 {
     register Monitor *ptr;
     register int flag;
@@ -1413,8 +1394,7 @@ void ColourMonitNone()
 }
 
 
-void ColourMonitAttrib( r, g, b )
-    int r, g, b;
+void ColourMonitAttrib( int r, int g, int b )
 {
     register Monitor *ptr;
     register int shade,col;
@@ -1438,8 +1418,7 @@ void ColourMonitAttrib( r, g, b )
 }
 
 
-void ColourDotsAttrib( r, g, b )
-    int r, g, b;
+void ColourDotsAttrib( int r, int g, int b )
 {
     register DotStruct __far *ptr;
     register int i,shade,col;
@@ -1464,8 +1443,7 @@ void ColourDotsAttrib( r, g, b )
 
 /* Coulomb's Law */
 #define CoulombScale  ((Long)(1<<12))
-int CalculatePotential( x, y, z )
-    Long x, y, z;
+int CalculatePotential( Long x, Long y, Long z )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -1502,7 +1480,7 @@ int CalculatePotential( x, y, z )
 }
 
 
-void ColourDotsPotential()
+void ColourDotsPotential(void)
 {
     register DotStruct __far *ptr;
     register int i,shade,result;
@@ -1554,7 +1532,7 @@ void ColourDotsPotential()
 }
 
 
-static void ResetColourAttrib()
+static void ResetColourAttrib(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -1566,8 +1544,7 @@ static void ResetColourAttrib()
 }
 
 
-void MonoColourAttrib( r, g, b )
-    int r, g, b;
+void MonoColourAttrib( int r, int g, int b )
 {
     register int shade,col;
     register Chain __far *chain;
@@ -1588,8 +1565,7 @@ void MonoColourAttrib( r, g, b )
 }
 
 
-void ScaleColourAttrib( attr )
-    int attr;
+void ScaleColourAttrib( int attr )
 {
     register ShadeRef *ref;
     register int count, attrno, factor;
@@ -1732,9 +1708,7 @@ void ScaleColourAttrib( attr )
 
 
 
-static int MatchNumber( len, value, mask )
-    int len, value;
-    char *mask;
+static int MatchNumber( int len, int value, char * mask )
 {
     register char digit, template;
     register int result;
@@ -1754,10 +1728,9 @@ static int MatchNumber( len, value, mask )
 }
 
 
-void UserMaskAttrib( fields )
-    int fields;
+void UserMaskAttrib( int fields )
 {
-    register MaskDesc *mptr;
+    register MaskDesc *mptr = NULL;
     register char *temp, *name;
     register int shade, change;
     register int i, rad, match;
@@ -1865,7 +1838,7 @@ void UserMaskAttrib( fields )
 }
 
 
-void CPKColourAttrib()
+void CPKColourAttrib(void)
 {
     register ShadeRef *ref;
     register Chain __far *chain;
@@ -1893,7 +1866,7 @@ void CPKColourAttrib()
 }
 
 
-void AminoColourAttrib()
+void AminoColourAttrib(void)
 {
     register ShadeRef *ref;
     register Chain __far *chain;
@@ -1922,7 +1895,7 @@ void AminoColourAttrib()
 }
 
 
-void ShapelyColourAttrib()
+void ShapelyColourAttrib(void)
 {
     register ShadeRef *ref;
     register Chain __far *chain;
@@ -1964,7 +1937,7 @@ void ShapelyColourAttrib()
 }
 
 
-void StructColourAttrib()
+void StructColourAttrib(void)
 {
     register ShadeRef *ref;
     register Chain __far *chain;
@@ -2002,8 +1975,7 @@ void StructColourAttrib()
 
 
 
-int IsCPKColour( ptr )
-    Atom __far *ptr;
+int IsCPKColour( Atom __far * ptr )
 {
     register ShadeRef *cpk;
     register ShadeDesc *col;
@@ -2016,8 +1988,7 @@ int IsCPKColour( ptr )
 }
 
 
-int IsVDWRadius( ptr )
-    Atom __far *ptr;
+int IsVDWRadius( Atom __far * ptr )
 {
     register int rad;
 
@@ -2029,7 +2000,7 @@ int IsVDWRadius( ptr )
 
 
 
-void InitialTransform()
+void InitialTransform(void)
 {
     register Card dist,max;
     register double fdist,fmax;
@@ -2101,7 +2072,7 @@ void InitialTransform()
 }
 
 
-void ReviseInvMatrix()
+void ReviseInvMatrix(void)
 {
     /* The inverse of a rotation matrix
      * is its transpose, and the inverse
@@ -2122,7 +2093,7 @@ void ReviseInvMatrix()
 }
 
 
-void PrepareTransform()
+void PrepareTransform(void)
 {
     register Real theta, temp;
     register Real cost, sint;
@@ -2239,7 +2210,7 @@ void PrepareTransform()
 }
 
 
-void ApplyTransform()
+void ApplyTransform(void)
 {
     register int temp;
     register Real x, y, z;
@@ -2403,7 +2374,7 @@ void ApplyTransform()
 }
 
 
-void ResetTransform()
+void ResetTransform(void)
 {
     RotX[0] = 1.0;  RotX[1] = 0.0;  RotX[2] = 0.0;
     RotY[0] = 0.0;  RotY[1] = 1.0;  RotY[2] = 0.0;
@@ -2413,7 +2384,7 @@ void ResetTransform()
 }
 
 
-void InitialiseTransform()
+void InitialiseTransform(void)
 {
     ColourDepth = DefaultColDepth;
     ColourMask = ColourDepth-1;

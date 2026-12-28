@@ -100,8 +100,7 @@ static int PickMode;
 
 
 
-static void FatalRenderError(ptr)
-    char *ptr;
+static void FatalRenderError( char * ptr )
 {
     char buffer[80];
 
@@ -110,8 +109,7 @@ static void FatalRenderError(ptr)
 }
 
 
-int isqrt( val )
-    Card val;
+int isqrt( Card val )
 {
 #ifndef sun386
     register int i,result;
@@ -158,9 +156,7 @@ int isqrt( val )
 /* Windows NT vs Microsoft C vs Borland Turbo C */
 static void ClearMemory( register char __huge*, register long );
 
-static void ClearMemory( ptr, count )
-    register char __huge *ptr;
-    register long count;
+static void ClearMemory( char __huge * ptr, long count )
 {
 #ifndef _WIN32
 #ifdef __TURBOC__
@@ -203,7 +199,7 @@ static void ClearMemory( ptr, count )
 #endif /* Windows NT */
 }
 
-void ClearBuffers()
+void ClearBuffers(void)
 {
     register char __huge *ptr;
 
@@ -223,7 +219,7 @@ void ClearBuffers()
 }
 #else
 #if defined(VMS) || defined(__sgi)        /* memset */
-void ClearBuffers()
+void ClearBuffers(void)
 {
 #ifndef EIGHTBIT
     register Long *ptr;
@@ -253,7 +249,7 @@ void ClearBuffers()
 }
 
 #else /* !memset */
-void ClearBuffers()
+void ClearBuffers(void)
 {
     register Long *ptr;
     register Long *end;
@@ -288,7 +284,7 @@ void ClearBuffers()
 
 
 
-void ReAllocBuffers()
+void ReAllocBuffers(void)
 {
     register Atom __far * __far *iptr;
     register int index,len;
@@ -337,7 +333,7 @@ void ReAllocBuffers()
 }
 
 
-void ReSizeScreen()
+void ReSizeScreen(void)
 {
     register Real orig;
 
@@ -371,7 +367,7 @@ void ReSizeScreen()
 
 
 
-static void PrepareYBucket()
+static void PrepareYBucket(void)
 {
     register Atom __far * __far *temp;
     register Chain __far *chain;
@@ -419,8 +415,7 @@ static int AtomInter( Atom __far* );
 #endif
 
 
-static void SqrInterval( ival )
-    Interval __far *ival;
+static void SqrInterval( Interval __far * ival )
 {   register Real l,h;
 
     l = ival->l;
@@ -438,9 +433,7 @@ static void SqrInterval( ival )
     }
 }
 
-static void VoxelInsert( ptr, ref )
-    Atom __far *ptr;
-    int ref;
+static void VoxelInsert( Atom __far * ptr, int ref )
 {
     register Item __far *datum;
     register int i;
@@ -465,7 +458,7 @@ static void VoxelInsert( ptr, ref )
 }
 
 
-void ResetVoxelData()
+void ResetVoxelData(void)
 {
     register Item __far *datum;
     register int i;
@@ -486,8 +479,7 @@ void ResetVoxelData()
 }
 
 
-void CreateVoxelData( flag )
-    int flag;
+void CreateVoxelData( int flag )
 {
     static Interval ix, iy, iz;
     register int lvx, lvy, lvz;
@@ -559,7 +551,7 @@ void CreateVoxelData( flag )
 }
 
 
-void ShadowTransform()
+void ShadowTransform(void)
 {
     ShadowI = OneOverRootSix*(RotX[0]-RotY[0]+RotZ[0]+RotZ[0]);
     ShadowK = OneOverRootSix*(RotX[2]-RotY[2]+RotZ[2]+RotZ[2]);
@@ -589,8 +581,7 @@ void ShadowTransform()
 }
 
 
-static int AtomInter( ptr )
-    Atom __far *ptr;
+static int AtomInter( Atom __far * ptr )
 {
     register Long modv,radius2;
     register int vx, vy, vz;
@@ -613,7 +604,7 @@ static int AtomInter( ptr )
 }
 
 
-static int ShadowRay()
+static int ShadowRay(void)
 {
     register Item __far * __far *ident;
     register Item __far *ptr;
@@ -688,7 +679,7 @@ static int ShadowRay()
 
 
 /* ScanLine for Shadows! */
-static void ScanLine()
+static void ScanLine(void)
 {
     static Atom __far *list;
     register Atom __far *ptr;
@@ -786,7 +777,7 @@ static void DisplayHBonds( HBond __far *, int );
 #endif
 
 
-static void DisplaySpaceFill()
+static void DisplaySpaceFill(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -807,7 +798,7 @@ static void DisplaySpaceFill()
 }
 
 
-static void DisplayWireframe()
+static void DisplayWireframe(void)
 {
     register Bond __far *bptr;
     register Atom __far *s;
@@ -855,8 +846,7 @@ static void DisplayWireframe()
 
 
 /* Used by DisplayDoubleBonds! */
-static void DisplayCylinder(x1,y1,z1,x2,y2,z2,c1,c2,rad)
-    int x1,y1,z1,x2,y2,z2,c1,c2,rad;
+static void DisplayCylinder( int x1, int y1, int z1, int x2, int y2, int z2, int c1, int c2, int rad )
 {
     if( UseClipping )
     {   if( rad == 0 )
@@ -870,7 +860,7 @@ static void DisplayCylinder(x1,y1,z1,x2,y2,z2,c1,c2,rad)
 }
 
 
-static void DisplayDoubleBonds()
+static void DisplayDoubleBonds(void)
 {
     register Atom __far *s;
     register Atom __far *d;
@@ -953,7 +943,7 @@ static void DisplayDoubleBonds()
 }
 
 
-static void DisplayBackbone()
+static void DisplayBackbone(void)
 {
     register Chain __far *chain;
     register Bond __far *bptr;
@@ -981,9 +971,7 @@ static void DisplayBackbone()
 }
 
 
-static void DisplayHBonds( list, mode )
-    HBond __far *list; 
-    int mode;
+static void DisplayHBonds( HBond __far * list, int mode )
 {
     register HBond __far *ptr;
     register Atom __far *s;
@@ -1015,7 +1003,7 @@ static void DisplayHBonds( list, mode )
 
 
 
-static void DisplayBoxes()
+static void DisplayBoxes(void)
 {
     register Real lena, lenb, lenc;
     register Real tmpx, tmpy, tmpz;
@@ -1182,7 +1170,7 @@ static void DisplayBoxes()
 }
 
 
-static void DisplaySelected()
+static void DisplaySelected(void)
 {
     register Atom __far *s, __far *d;
     register Chain __far *chain;
@@ -1227,7 +1215,7 @@ static void DisplaySelected()
 }
 
 
-static void RenderFrame()
+static void RenderFrame(void)
 {
     register Chain __far *chain;
 
@@ -1259,7 +1247,7 @@ static void RenderFrame()
 }
 
 
-void DrawFrame()
+void DrawFrame(void)
 {
     register double temp;
     register int wide;
@@ -1340,9 +1328,7 @@ static void TestAtomProximity( Atom __far *, int, int );
 #endif
 
 
-static void TestAtomProximity( ptr, xpos, ypos )
-    Atom __far *ptr;
-    int xpos, ypos;
+static void TestAtomProximity( Atom __far * ptr, int xpos, int ypos )
 {
     register Long dist;
     register int dx,dy;
@@ -1369,8 +1355,7 @@ static void TestAtomProximity( ptr, xpos, ypos )
     QAtom = ptr;
 }
 
-static void IdentifyAtom( xpos, ypos )
-    int xpos, ypos;
+static void IdentifyAtom( int xpos, int ypos )
 {
     register int rad, wide, dpth;
     register int new, dx, dy, dz;
@@ -1497,16 +1482,14 @@ static void IdentifyAtom( xpos, ypos )
 }
 
 
-void SetPickMode( mode )
-    int mode;
+void SetPickMode( int mode )
 {
     PickMode = mode;
     PickCount = 0;
 }
 
 
-static void DescribeAtom( ptr, flag )
-    AtomRef *ptr;  int flag;
+static void DescribeAtom( AtomRef * ptr, int flag )
 {
     register char *str;
     register int i;
@@ -1540,8 +1523,7 @@ static void DescribeAtom( ptr, flag )
 }
 
 
-void PickAtom( shift, xpos, ypos )
-    int shift, xpos, ypos;
+void PickAtom( int shift, int xpos, int ypos )
 {
     register AtomRef *ptr;
     register Label *label;
@@ -1730,8 +1712,7 @@ void PickAtom( shift, xpos, ypos )
 }
 
 
-void SetStereoMode( enable )
-    int enable;
+void SetStereoMode( int enable )
 {
     StereoView = ViewLeft;
     UseStereo = enable;
@@ -1739,7 +1720,7 @@ void SetStereoMode( enable )
 }
 
 
-void ResetRenderer()
+void ResetRenderer(void)
 {
     DrawAtoms = False;  MaxAtomRadius = 0;
     DrawBonds = False;  MaxBondRadius = 0;
@@ -1766,7 +1747,7 @@ void ResetRenderer()
 }
 
 
-static void InitialiseTables()
+static void InitialiseTables(void)
 {
     register Byte __far *ptr;
     register unsigned int root,root2;
@@ -1805,7 +1786,7 @@ static void InitialiseTables()
 }
 
 
-void InitialiseRenderer()
+void InitialiseRenderer(void)
 {
     register int rad,maxval;
 

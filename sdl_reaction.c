@@ -130,7 +130,7 @@ static int LookupReactElem( const char *sym )
     return GetOrAddReactElemBySym( sym );
 }
 
-static int ParseFormulaSide( const char *side, int *atomElemList, int maxAtoms )
+static int __attribute__((unused)) ParseFormulaSide( const char *side, int *atomElemList, int maxAtoms )
 {
     const char *p = side;
     int count = 0;
@@ -545,18 +545,19 @@ int StartReactionFromEquation( const char *eq )
     if( arrow )
     {   ReactEquilibriumMode = 1;
         *arrow = '\0';
-        strncpy( leftSide, buf, sizeof(leftSide) - 1 );
-        strncpy( rightSide, arrow + 3, sizeof(rightSide) - 1 );
+        snprintf( leftSide, sizeof(leftSide), "%s", buf );
+        snprintf( rightSide, sizeof(rightSide), "%s", arrow + 3 );
         LeftGasMols = CountSideMolecules( leftSide );
         RightGasMols = CountSideMolecules( rightSide );
     } else
     {   arrow = strstr( buf, "->" );
         if( arrow )
         {   *arrow = '\0';
-            strncpy( leftSide, buf, sizeof(leftSide) - 1 );
-            strncpy( rightSide, arrow + 2, sizeof(rightSide) - 1 );
+            snprintf( leftSide, sizeof(leftSide), "%s", buf );
+            snprintf( rightSide, sizeof(rightSide), "%s", arrow + 2 );
         } else
-        {   strncpy( leftSide, buf, sizeof(leftSide) - 1 );
+        {   snprintf( leftSide, sizeof(leftSide), "%s", buf );
+            rightSide[0] = '\0';
         }
         LeftGasMols = CountSideMolecules( leftSide );
         RightGasMols = CountSideMolecules( rightSide );
@@ -649,7 +650,7 @@ static void DrawShadedBall( int cx, int cy, int rad, Pixel baseCol )
     int bg = (baseCol >> 8)  & 0xFF;
     int bb =  baseCol        & 0xFF;
     int topY = MENU_H;
-    double eqYield = 0.50;
+    (void)0;
     int botY = ShowConsole ? (YRange - CMD_H) : YRange;
     int r2 = rad * rad;
 

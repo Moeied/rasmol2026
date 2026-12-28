@@ -245,9 +245,9 @@ void ScanLanguages(void)
         if( nlen > 5 && !strcmp(ent->d_name + nlen - 5, ".lang") )
         {   char path[600], line[128];
             FILE *fp;
-            strncpy( LangFileNames[NumLangFiles], ent->d_name, 63 );
+            snprintf( LangFileNames[NumLangFiles], 64, "%s", ent->d_name );
             LangFileNames[NumLangFiles][63] = '\0';
-            strncpy( LangDisplayNames[NumLangFiles], ent->d_name, 63 );
+            snprintf( LangDisplayNames[NumLangFiles], 64, "%s", ent->d_name );
             LangDisplayNames[NumLangFiles][nlen - 5] = '\0';
 
             snprintf( path, sizeof(path), "%s/%s", dir, ent->d_name );
@@ -258,7 +258,7 @@ void ScanLanguages(void)
                     {   size_t l = strlen(line + 2);
                         while( l > 0 && (line[2+l-1] == '\n' || line[2+l-1] == '\r') )
                             line[2 + (--l)] = '\0';
-                        strncpy( LangDisplayNames[NumLangFiles], line + 2, 63 );
+                        snprintf( LangDisplayNames[NumLangFiles], 64, "%s", line + 2 );
                         LangDisplayNames[NumLangFiles][63] = '\0';
                         break;
                     }

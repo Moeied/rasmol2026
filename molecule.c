@@ -109,8 +109,7 @@ void SetFileInfo( char*, OSType, OSType, short );
 #endif
 
 
-static void FatalDataError(ptr)
-    char *ptr;
+static void FatalDataError( char * ptr )
 {
     char buffer[80];
 
@@ -120,7 +119,7 @@ static void FatalDataError(ptr)
 
 
 
-void DescribeMolecule()
+void DescribeMolecule(void)
 {
     char buffer[40];
 
@@ -210,8 +209,7 @@ void DescribeMolecule()
 
 #ifdef APPLEMAC
 /* Avoid System Memory Leaks! */
-static void RegisterAlloc( data )
-    void *data;
+static void RegisterAlloc( void * data )
 {
     register AllocRef *ptr;
     
@@ -234,8 +232,7 @@ static void RegisterAlloc( data )
 /* Group & Chain Handling Functions */
 /*==================================*/
 
-void CreateChain( ident )
-    char *ident;
+void CreateChain( char * ident )
 {
     register Chain __far *prev;
     register int i;
@@ -289,8 +286,7 @@ void CreateChain( ident )
 }
 
 
-void CreateGroup( pool )
-    int pool;
+void CreateGroup( int pool )
 {
     register Group __far *ptr;
     register int i;
@@ -325,8 +321,7 @@ void CreateGroup( pool )
 }
 
 
-int FindResNo( ptr )
-    char *ptr;
+int FindResNo( char * ptr )
 {
     register int hi,lo;
     register int refno;
@@ -359,8 +354,7 @@ int FindResNo( ptr )
 }
 
 
-void ProcessGroup( heta )
-    int heta;
+void ProcessGroup( int heta )
 {
     register int serno;
 
@@ -388,7 +382,7 @@ void ProcessGroup( heta )
 }
 
 
-void CreateMolGroup()
+void CreateMolGroup(void)
 {
     strcpy(InfoFileName,DataFileName);
 
@@ -409,7 +403,7 @@ void CreateMolGroup()
 /*=========================*/
 
 
-Atom __far *CreateAtom()
+Atom __far *CreateAtom(void)
 {
     register Atom __far *ptr;
     register int i;
@@ -446,8 +440,7 @@ Atom __far *CreateAtom()
 }
 
 
-void ProcessAtom( ptr )
-    Atom __far *ptr;
+void ProcessAtom( Atom __far * ptr )
 {
     ptr->elemno = GetElemNumber(CurGroup,ptr);
     if( ptr->elemno == 1 )
@@ -507,8 +500,7 @@ void ProcessAtom( ptr )
 }
 
 
-Atom __far *FindGroupAtom( group, n )
-    Group __far *group;  Byte n;
+Atom __far *FindGroupAtom( Group __far * group, Byte n )
 {
     register Atom __far *ptr;
 
@@ -518,8 +510,7 @@ Atom __far *FindGroupAtom( group, n )
 }
 
 
-int NewAtomType( ptr )
-    char *ptr;
+int NewAtomType( char * ptr )
 {
     register int refno;
     register int i;
@@ -537,8 +528,7 @@ int NewAtomType( ptr )
 }
 
 
-int SimpleAtomType( type )
-    char *type;
+int SimpleAtomType( char * type )
 {
     char name[4];
 
@@ -554,8 +544,7 @@ int SimpleAtomType( type )
 }
 
 
-int ComplexAtomType( ptr )
-    char *ptr;
+int ComplexAtomType( char * ptr )
 {
     static char name[4];
     register int i;
@@ -602,14 +591,14 @@ int ComplexAtomType( ptr )
 static IntCoord __far* GetInternalCoord( int );
 #endif
 
-void InitInternalCoords()
+void InitInternalCoords(void)
 {
     IntList = (IntCoord __far*)0;
     IntPrev = (IntCoord __far*)0;
 }
 
 
-IntCoord __far* AllocInternalCoord()
+IntCoord __far* AllocInternalCoord(void)
 {
     register IntCoord __far *ptr;
 
@@ -625,8 +614,7 @@ IntCoord __far* AllocInternalCoord()
 }
 
 
-static IntCoord __far* GetInternalCoord( index )
-    int index;
+static IntCoord __far* GetInternalCoord( int index )
 {
     register IntCoord __far *ptr;
 
@@ -639,7 +627,7 @@ static IntCoord __far* GetInternalCoord( index )
 }
 
 
-void FreeInternalCoords()
+void FreeInternalCoords(void)
 {
     register IntCoord __far *ptr;
 
@@ -650,7 +638,7 @@ void FreeInternalCoords()
 }
 
 
-int ConvertInternal2Cartesian()
+int ConvertInternal2Cartesian(void)
 {
     register IntCoord __far *ptr;
     register IntCoord __far *na;
@@ -699,7 +687,7 @@ int ConvertInternal2Cartesian()
     ptr->angle = sina*dist;
     ptr->dihed = 0.0;
 
-    while( ptr=ptr->inext )
+    while( (ptr=ptr->inext) )
     {   dist = ptr->dist;
         angle = Deg2Rad*ptr->angle;
         dihed = Deg2Rad*ptr->dihed;
@@ -806,9 +794,7 @@ static void CreateHydrogenBond( Atom __far*, Atom __far*,
 				Atom __far*, Atom __far*, int, int );
 #endif
 
-Bond __far *ProcessBond( src, dst, flag )
-    Atom __far *src, __far *dst;
-    int flag;
+Bond __far *ProcessBond( Atom __far *src, Atom __far *dst, int flag )
 {
     register Bond __far *ptr;
     register int i;
@@ -836,10 +822,7 @@ Bond __far *ProcessBond( src, dst, flag )
     return( ptr );
 }
 
-static void CreateHydrogenBond( srcCA, dstCA, src, dst, energy, offset )
-    Atom __far *srcCA, __far *dstCA;
-    Atom __far *src, __far *dst;
-    int energy, offset;
+static void CreateHydrogenBond( Atom __far *srcCA, Atom __far *dstCA, Atom __far *src, Atom __far *dst, int energy, int offset )
 {
     register HBond __far *ptr;
     register int i,flag;
@@ -876,8 +859,7 @@ static void CreateHydrogenBond( srcCA, dstCA, src, dst, energy, offset )
 }
 
 
-void CreateBond( src, dst, flag )
-    int src, dst, flag;
+void CreateBond( int src, int dst, int flag )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -937,8 +919,7 @@ void CreateBond( src, dst, flag )
 }
 
 
-void CreateBondOrder( src, dst )
-    int src, dst;
+void CreateBondOrder( int src, int dst )
 {
     register Bond __far *bptr;
     register int bs,bd;
@@ -965,9 +946,7 @@ void CreateBondOrder( src, dst )
 }
 
 
-static void TestBonded( sptr, dptr, flag )
-    Atom __far *sptr, __far *dptr; 
-    int flag;
+static void TestBonded( Atom __far *sptr, Atom __far *dptr, int flag )
 {
     register Bond __far *bptr;
     register Long dx, dy, dz;
@@ -1002,8 +981,7 @@ static void TestBonded( sptr, dptr, flag )
 }
 
 
-static void ReclaimHBonds( ptr )
-    HBond __far *ptr;
+static void ReclaimHBonds( HBond __far * ptr )
 {
     register HBond __far *temp;
 
@@ -1016,8 +994,7 @@ static void ReclaimHBonds( ptr )
 }
 
 
-static void ReclaimBonds( ptr )
-    Bond __far *ptr;
+static void ReclaimBonds( Bond __far * ptr )
 {
     register Bond __far *temp;
 
@@ -1030,8 +1007,7 @@ static void ReclaimBonds( ptr )
 }
 
 
-static Bond __far *ExtractBonds( ptr )
-    Bond __far *ptr;
+static Bond __far *ExtractBonds( Bond __far * ptr )
 {
     register Bond __far *result;
     register Bond __far *temp;
@@ -1052,8 +1028,7 @@ static Bond __far *ExtractBonds( ptr )
 }
 
 
-static void InsertBonds( list, orig )
-    Bond __far **list;  Bond __far *orig;
+static void InsertBonds( Bond __far ** list, Bond __far * orig )
 {
     register Atom __far *src;
     register Atom __far *dst;
@@ -1081,8 +1056,7 @@ static void InsertBonds( list, orig )
 }
 
 
-void CreateMoleculeBonds( info, flag )
-    int info, flag;
+void CreateMoleculeBonds( int info, int flag )
 {
     register int i, x, y, z;
     register Long tx, ty, tz;
@@ -1180,8 +1154,7 @@ void CreateMoleculeBonds( info, flag )
 static Atom __far *FindCysSulphur(  Group __far* );
 #endif
 
-static Atom __far *FindCysSulphur( group )
-    Group __far *group;
+static Atom __far *FindCysSulphur( Group __far * group )
 {
     register Atom __far *ptr;
     register char *elem;
@@ -1195,9 +1168,7 @@ static Atom __far *FindCysSulphur( group )
 }
 
 
-static void TestDisulphideBridge( group1, group2, cys1 )
-    Group __far *group1, __far *group2;  
-    Atom __far *cys1;
+static void TestDisulphideBridge( Group __far *group1, Group __far *group2, Atom __far *cys1 )
 {
     register HBond __far *ptr;
     register Atom __far *cys2;
@@ -1241,7 +1212,7 @@ static void TestDisulphideBridge( group1, group2, cys1 )
 }
 
 
-void FindDisulphideBridges()
+void FindDisulphideBridges(void)
 {
     register Chain __far *chn1;
     register Chain __far *chn2;
@@ -1310,8 +1281,7 @@ static int res1,res2;
 static int off1,off2;
 
 
-static int CalculateBondEnergy( group )
-    Group __far *group;
+static int CalculateBondEnergy( Group __far * group )
 {
     register double dho,dhc;
     register double dnc,dno;
@@ -1396,8 +1366,7 @@ static HGridEntry *HGridTable[HGridHashSize];
  * '/' truncates toward zero, which would make the cell straddling
  * zero twice as wide as every other cell.
  */
-static long HGridCell( v )
-    Long v;
+static long HGridCell( Long v )
 {
     if( v >= 0 )
         return( v/HGridCellSize );
@@ -1405,8 +1374,7 @@ static long HGridCell( v )
 }
 
 
-static unsigned int HGridHash( cx, cy, cz )
-    long cx, cy, cz;
+static unsigned int HGridHash( long cx, long cy, long cz )
 {
     register unsigned long h;
 
@@ -1417,8 +1385,7 @@ static unsigned int HGridHash( cx, cy, cz )
 }
 
 
-static void HGridInsert( ca, group, chain, pos )
-    Atom __far *ca;  Group __far *group;  Chain __far *chain;  int pos;
+static void HGridInsert( Atom __far * ca, Group __far * group, Chain __far * chain, int pos )
 {
     register HGridEntry *entry;
     register unsigned int h;
@@ -1438,7 +1405,7 @@ static void HGridInsert( ca, group, chain, pos )
 }
 
 
-static void HGridClear()
+static void HGridClear(void)
 {
     register HGridEntry *entry, *next;
     register int i;
@@ -1453,8 +1420,7 @@ static void HGridClear()
 }
 
 
-static void CalcProteinHBonds( chn1 )
-    Chain __far *chn1;
+static void CalcProteinHBonds( Chain __far * chn1 )
 {
     register int energy, offset;
     register Group __far *group1;
@@ -1599,8 +1565,7 @@ static void CalcProteinHBonds( chn1 )
 }
 
 
-static void CalcNucleicHBonds( chn1 )
-    Chain __far *chn1;
+static void CalcNucleicHBonds( Chain __far * chn1 )
 {
     register Chain __far *chn2;
     register Group __far *group1;
@@ -1700,8 +1665,7 @@ static void CalcNucleicHBonds( chn1 )
 }
 
 
-static int ChainHasSelection( chain )
-    Chain __far *chain;
+static int ChainHasSelection( Chain __far * chain )
 {
     register Group __far *group;
     register Atom __far *aptr;
@@ -1714,8 +1678,7 @@ static int ChainHasSelection( chain )
 }
 
 
-void CalcHydrogenBonds( full )
-    int full;
+void CalcHydrogenBonds( int full )
 {
     register Chain __far *chn1;
     register Group __far *group1;
@@ -1786,9 +1749,7 @@ void CalcHydrogenBonds( full )
 }
 
 
-static int IsHBonded( src, dst, ptr )
-    Atom __far *src, __far *dst;
-    HBond __far *ptr;
+static int IsHBonded( Atom __far *src, Atom __far *dst, HBond __far *ptr )
 {
     while( ptr && (ptr->srcCA==src) )
 	if( ptr->dstCA == dst )
@@ -1798,8 +1759,7 @@ static int IsHBonded( src, dst, ptr )
 }
 
 
-static void FindAlphaHelix( pitch, flag )
-    int pitch, flag;
+static void FindAlphaHelix( int pitch, int flag )
 {
     register HBond __far *hbond;
     register Chain __far *chain;
@@ -1868,8 +1828,7 @@ static Group __far *curri, __far *nexti;
  * that are nowhere near curri/nexti at all, which is all the blind
  * "every subsequent chain in the database" scan used to do.
  */
-static int ChainNearPoint( chain, pt )
-    Chain __far *chain;  Atom __far *pt;
+static int ChainNearPoint( Chain __far * chain, Atom __far * pt )
 {
     if( !pt ) return( True );
     if( (pt->xorg < chain->bbMinX-HGridCellSize) ||
@@ -1882,8 +1841,7 @@ static int ChainNearPoint( chain, pt )
 }
 
 
-static void TestLadder( chain )
-    Chain __far *chain;
+static void TestLadder( Chain __far * chain )
 {
     register Atom __far *cprevj, __far *ccurrj, __far *cnextj;
     register HBond __far *hcurrj, __far *hnextj;
@@ -1899,7 +1857,7 @@ static void TestLadder( chain )
 	hnextj = hnextj->hnext;
 
     while( True )
-    {   if( nextj )
+    {   if( nextj ) {
 	    if( IsProtein(chain->glist->refno) )
 	    {   count = 1;
 		do {
@@ -1937,6 +1895,7 @@ static void TestLadder( chain )
 	    } else if( IsNucleo(chain->glist->refno) )
 		while( hnextj && !IsAminoBackbone(hnextj->src->refno) )
 		    hnextj = hnextj->hnext;
+	}
 
 	for(;;)
 	{   if( !(chain = chain->cnext) )
@@ -1954,7 +1913,7 @@ static void TestLadder( chain )
 }
 
 
-static void FindBetaSheets()
+static void FindBetaSheets(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -1991,7 +1950,7 @@ static void FindBetaSheets()
 
     hnexti = Database->hlist;
     for( chain=Database->clist; chain; chain=chain->cnext )
-	if( (nexti = chain->glist) )
+	if( (nexti = chain->glist) ) {
 	    if( IsProtein(nexti->refno) )
 	    {   count = 1;
 		ladder = False;
@@ -2017,10 +1976,11 @@ static void FindBetaSheets()
 	    } else if( IsNucleo(nexti->refno) )
 		while( hnexti && !IsAminoBackbone(hnexti->src->refno) )
 		    hnexti = hnexti->hnext;
+	}
 }
 
 
-static void FindTurnStructure()
+static void FindTurnStructure(void)
 {
     static Atom __far *aptr[5];
     register Chain __far *chain;
@@ -2079,7 +2039,7 @@ static void FindTurnStructure()
 }
 
 
-static void FindBetaTurns()
+static void FindBetaTurns(void)
 {
     static Atom __far *aptr[4];
     register Chain __far *chain;
@@ -2135,8 +2095,7 @@ static void FindBetaTurns()
 }
 
 
-void DetermineStructure( flag, full )
-    int flag, full;
+void DetermineStructure( int flag, int full )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -2188,8 +2147,7 @@ void DetermineStructure( flag, full )
 }
 
 
-void RenumberMolecule( start )
-    int start;
+void RenumberMolecule( int start )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -2230,8 +2188,7 @@ void RenumberMolecule( start )
 /* Molecule Database Maintenance */
 /*===============================*/
 
-static void ReclaimAtoms( ptr )
-    Atom __far *ptr;
+static void ReclaimAtoms( Atom __far * ptr )
 {
     register Atom __far *temp;
 
@@ -2243,7 +2200,7 @@ static void ReclaimAtoms( ptr )
     }
 }
 
-static void ResetDatabase()
+static void ResetDatabase(void)
 {
     Database = CurMolecule = (void __far*)0;
     MainGroupCount = HetaGroupCount = 0;
@@ -2285,7 +2242,7 @@ static void ResetDatabase()
 }
 
 
-void DestroyDatabase()
+void DestroyDatabase(void)
 {
     register void __far *temp;
     register Group __far *gptr;
@@ -2319,7 +2276,7 @@ void DestroyDatabase()
 }
 
 
-void PurgeDatabase()
+void PurgeDatabase(void)
 {
 #ifdef APPLEMAC
     register AllocRef *ptr;
@@ -2337,7 +2294,7 @@ void PurgeDatabase()
 }
 
 
-void InitialiseDatabase()
+void InitialiseDatabase(void)
 {
     FreeMolecule = (void __far*)0;
     FreeHBond = (void __far*)0;

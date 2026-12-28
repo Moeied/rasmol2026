@@ -311,7 +311,7 @@ void DrawConformSimulator(void)
         double c2x = -46.0, c2y = 0.0, c2z = 0.0;
         double c3x =  46.0, c3y = 0.0, c3z = 0.0;
         int s2x, s2y, s3x, s3y;
-        double phiRad = deg * 0.0174532925;
+        double phiRad; (void)phiRad; phiRad = deg * 0.0174532925;
 
         ProjectConf3D( c2x, c2y, c2z, cx, cy, scale, &s2x, &s2y );
         ProjectConf3D( c3x, c3y, c3z, cx, cy, scale, &s3x, &s3y );
@@ -389,7 +389,7 @@ if( !ConformRingMode )
 int ncy = by + (int)(boxH * 0.34);
 int rCircle = 30;
 int rArm = 64;
-double phiRad = deg * 0.0174532925;
+double phiRad; (void)phiRad; phiRad = deg * 0.0174532925;
 int aStep;
 /* Bakre C3-bindinger (starter ved sirkelens kant) */
 for( k = 0; k < 3; k++ )

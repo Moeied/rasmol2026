@@ -102,8 +102,7 @@ static char FontDimen[23];
 static int ClipStatus;
 
 
-static int OutCode(x,y,z)
-    register int x,y,z;
+static int OutCode( int x, int y, int z )
 {
     register int result;
 
@@ -124,8 +123,7 @@ static int OutCode(x,y,z)
 }
 
 
-void PlotPoint(x,y,z,col)
-    int x,y,z,col;
+void PlotPoint( int x, int y, int z, int col )
 {
     register Pixel __huge *fptr;
     register short __huge *dptr;
@@ -143,8 +141,7 @@ void PlotPoint(x,y,z,col)
 }
 
 
-void ClipPoint(x,y,z,col)
-    int x,y,z,col;
+void ClipPoint( int x, int y, int z, int col )
 {
     register Pixel __huge *fptr;
     register short __huge *dptr;
@@ -163,8 +160,7 @@ void ClipPoint(x,y,z,col)
 }
 
 
-void PlotDeepPoint(x,y,z,col)
-    int x,y,z,col;
+void PlotDeepPoint( int x, int y, int z, int col )
 {
     register Long offset;
     register Pixel __huge *fptr;
@@ -182,8 +178,7 @@ void PlotDeepPoint(x,y,z,col)
     }
 }
 
-void ClipDeepPoint(x,y,z,col)
-    int x,y,z,col;
+void ClipDeepPoint( int x, int y, int z, int col )
 {
     register Long offset;
     register Pixel __huge *fptr;
@@ -216,8 +211,7 @@ void ClipDeepPoint(x,y,z,col)
                  fptr+=ystep; dptr+=ystep; y1+=iy; CommonStep(dy); }
                      
 
-void DrawTwinLine(x1,y1,z1,x2,y2,z2,col1,col2)
-    int x1,y1,z1,x2,y2,z2,col1,col2;
+void DrawTwinLine( int x1, int y1, int z1, int x2, int y2, int z2, int col1, int col2 )
 {
     register Long offset;
     register Pixel __huge *fptr;
@@ -291,8 +285,7 @@ void DrawTwinLine(x1,y1,z1,x2,y2,z2,col1,col2)
 }
 
 
-static void ClipLine(x1,y1,z1,x2,y2,z2,col)
-    int x1,y1,z1,x2,y2,z2,col;
+static void ClipLine( int x1, int y1, int z1, int x2, int y2, int z2, int col )
 {
     register int code1,code2;
     register int delta,rest;
@@ -345,8 +338,7 @@ static void ClipLine(x1,y1,z1,x2,y2,z2,col)
 }
 
 
-void ClipTwinLine(x1,y1,z1,x2,y2,z2,col1,col2)
-    int x1,y1,z1,x2,y2,z2,col1,col2;
+void ClipTwinLine( int x1, int y1, int z1, int x2, int y2, int z2, int col1, int col2 )
 {
     register int xmid,ymid,zmid;
     register int code1,code2;
@@ -384,8 +376,7 @@ void ClipTwinLine(x1,y1,z1,x2,y2,z2,col1,col2)
                      fptr+=ystep; dptr+=ystep; y1+=iy; CommonVectStep(dy); }
 
 
-void DrawTwinVector(x1,y1,z1,x2,y2,z2,col1,col2)
-    int x1,y1,z1,x2,y2,z2,col1,col2;
+void DrawTwinVector( int x1, int y1, int z1, int x2, int y2, int z2, int col1, int col2 )
 {
     register Long offset;
     register Pixel __huge *fptr;
@@ -480,8 +471,7 @@ void DrawTwinVector(x1,y1,z1,x2,y2,z2,col1,col2)
     }
 }
 
-static void ClipVector(x1,y1,z1,x2,y2,z2,col)
-    int x1,y1,z1,x2,y2,z2,col;
+static void ClipVector( int x1, int y1, int z1, int x2, int y2, int z2, int col )
 {
     register int code1,code2;
     register int delta,rest;
@@ -536,8 +526,7 @@ static void ClipVector(x1,y1,z1,x2,y2,z2,col)
 }
 
 
-void ClipTwinVector(x1,y1,z1,x2,y2,z2,col1,col2)
-    int x1,y1,z1,x2,y2,z2,col1,col2;
+void ClipTwinVector( int x1, int y1, int z1, int x2, int y2, int z2, int col1, int col2 )
 {
     register int xmid,ymid,zmid;
     register int code1,code2;
@@ -560,8 +549,7 @@ void ClipTwinVector(x1,y1,z1,x2,y2,z2,col1,col2)
 }
 
 
-void ClipDashVector(x1,y1,z1,x2,y2,z2,col1,col2)
-    int x1,y1,z1,x2,y2,z2,col1,col2;
+void ClipDashVector( int x1, int y1, int z1, int x2, int y2, int z2, int col1, int col2 )
 {
     register Long offset;
     register Pixel __huge *fptr;
@@ -820,8 +808,7 @@ void DashRibbon( src, dst, col1, col2 )
 
 
 #ifndef PIXUTILS  /* Unused Function */
-static void OutLinePolygon( p )
-    Poly *p;
+static void OutLinePolygon( Poly * p )
 {
     register int i;
 
@@ -837,8 +824,7 @@ static void OutLinePolygon( p )
 
 
 #ifndef PIXUTILS
-static void DrawPolygon( p )
-    Poly *p;
+static void DrawPolygon( Poly * p )
 {
     static Edge lft, rgt;
     register Edge *pmin, *pmax;
@@ -949,8 +935,7 @@ static void DrawPolygon( p )
 #endif
 
 
-static void ClipPolygon( p )
-    Poly *p;
+static void ClipPolygon( Poly * p )
 {
     static Edge lft, rgt;
     register Edge *pmin, *pmax;
@@ -1245,8 +1230,7 @@ void RectRibbon( src, dst, col )
 }
 
 
-static int TestSphere( x, y, z, rad )
-    register int x, y, z, rad;
+static int TestSphere( int x, int y, int z, int rad )
 {
     register int temp;
 
@@ -1314,8 +1298,7 @@ static int TestSphere( x, y, z, rad )
         dy++;
 
 
-void DrawSphere(x,y,z,rad,col)
-    int x,y,z,rad,col;
+void DrawSphere( int x, int y, int z, int rad, int col )
 {
     register Pixel __huge *fptr, __huge *fold;
     register short __huge *dptr, __huge *dold;
@@ -1342,8 +1325,7 @@ void DrawSphere(x,y,z,rad,col)
 }
 
 
-void ClipSphere(x,y,z,rad,col)
-    int x,y,z,rad,col;
+void ClipSphere( int x, int y, int z, int rad, int col )
 {
     register Pixel __huge *fptr, __huge *fold;
     register short __huge *dptr, __huge *dold;
@@ -1491,10 +1473,7 @@ static void ClipArcAc( short __huge*, Pixel __huge*, int, int, int, int );
 #endif
 
 
-static void DrawArcAc(dbase,fbase,z,c)
-    register short __huge *dbase;
-    register Pixel __huge *fbase;
-    register int z,c;
+static void DrawArcAc( short __huge * dbase, Pixel __huge * fbase, int z, int c )
 {
     register ArcEntry __far *ptr;
     register short __huge *dptr;
@@ -1506,10 +1485,7 @@ static void DrawArcAc(dbase,fbase,z,c)
     }
 }
 
-static void DrawArcDn(dbase,fbase,z,c)
-    register short __huge *dbase;
-    register Pixel __huge *fbase;
-    register int z,c;
+static void DrawArcDn( short __huge * dbase, Pixel __huge * fbase, int z, int c )
 {
     register ArcEntry __far *ptr;
     register short __huge *dptr;
@@ -1522,8 +1498,7 @@ static void DrawArcDn(dbase,fbase,z,c)
 }
 
 
-static void DrawCylinderCaps( x1,y1,z1,x2,y2,z2,c1,c2,rad )
-    int x1,y1,z1, x2,y2,z2, c1,c2,rad;
+static void DrawCylinderCaps( int x1, int y1, int z1, int x2, int y2, int z2, int c1, int c2, int rad )
 {
     register short __huge *dold, __huge *dptr;
     register Pixel __huge *fold;
@@ -1610,8 +1585,7 @@ static void DrawCylinderCaps( x1,y1,z1,x2,y2,z2,c1,c2,rad )
 }
 
 
-void DrawCylinder( x1,y1,z1,x2,y2,z2,c1,c2,rad )
-    int x1,y1,z1, x2,y2,z2, c1,c2,rad;
+void DrawCylinder( int x1, int y1, int z1, int x2, int y2, int z2, int c1, int c2, int rad )
 {
     /* Rounded cylinder caps */
     if( rad > 1 )
@@ -1711,8 +1685,7 @@ void DrawCylinder( x1,y1,z1,x2,y2,z2,c1,c2,rad )
 }
 
 
-static int TestCylinder( x1,y1,z1,x2,y2,z2,rad )
-    int x1,y1,z1,x2,y2,z2,rad;
+static int TestCylinder( int x1, int y1, int z1, int x2, int y2, int z2, int rad )
 {
     register int tmp1, tmp2;
 
@@ -1751,10 +1724,7 @@ static int TestCylinder( x1,y1,z1,x2,y2,z2,rad )
 
 
 
-static void ClipArcAc(dbase,fbase,x,y,z,c)
-    register short __huge *dbase;
-    register Pixel __huge *fbase;
-    register int x,y,z,c;
+static void ClipArcAc( short __huge * dbase, Pixel __huge * fbase, int x, int y, int z, int c )
 {
     register ArcEntry __far *ptr;
     register short __huge *dptr;
@@ -1777,10 +1747,7 @@ static void ClipArcAc(dbase,fbase,x,y,z,c)
     }
 }
 
-static void ClipArcDn(dbase,fbase,x,y,z,c)
-    register short __huge *dbase;
-    register Pixel __huge *fbase;
-    register int x,y,z,c;
+static void ClipArcDn( short __huge * dbase, Pixel __huge * fbase, int x, int y, int z, int c )
 {
     register ArcEntry __far *ptr;
     register short __huge *dptr;
@@ -1804,8 +1771,7 @@ static void ClipArcDn(dbase,fbase,x,y,z,c)
 }
 
 
-void ClipCylinder( x1,y1,z1,x2,y2,z2,c1,c2,rad )
-    int x1,y1,z1, x2,y2,z2, c1,c2,rad;
+void ClipCylinder( int x1, int y1, int z1, int x2, int y2, int z2, int c1, int c2, int rad )
 {
     register short __huge *dbase;
     register Pixel __huge *fbase;
@@ -1898,8 +1864,7 @@ void ClipCylinder( x1,y1,z1,x2,y2,z2,c1,c2,rad )
 }
 
 
-void SetFontSize( size )
-    int size;
+void SetFontSize( int size )
 {
     register int count;
     register int i;
@@ -1913,8 +1878,7 @@ void SetFontSize( size )
 }
 
 
-static void ClipCharacter( x, y, z, glyph, col )
-    int x, y, z, glyph, col;
+static void ClipCharacter( int x, int y, int z, int glyph, int col )
 {
     register char *ptr;
     register int sx,sy;
@@ -2010,7 +1974,7 @@ void DisplayString( x, y, z, label, col )
 
 
 
-void InitialisePixUtils()
+void InitialisePixUtils(void)
 {
 #if defined(IBMPC) || defined(APPLEMAC)
     ArcAc = (ArcEntry __far*)_fmalloc(ARCSIZE*sizeof(ArcEntry));

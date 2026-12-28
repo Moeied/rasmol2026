@@ -16,7 +16,7 @@ int EnzymePaused = 0;
 
 /* 0=PDB/CIF fra minnet, 1=Sukrase, 2=Karbonanhydrase, 3=Katalase, 4=Syntase, 5=Inhibitor */
 static int EnzymeMode = 1;
-static char EnzymeTitle[160] = "Sucrase (E + S -> ES -> E + P)";
+static char EnzymeTitle[320] = "Sucrase (E + S -> ES -> E + P)";
 
 #define MAX_ENZ_PTS 1800
 typedef struct {

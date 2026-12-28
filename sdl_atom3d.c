@@ -572,40 +572,218 @@ void DrawNucleusInspector()
     SetFontSize( oldFont );
 }
 
-void OpenPeriodicTableDialog()
+static void GetPTCellPosAndColor( int z, int *outRow, int *outCol, Pixel *outBg )
 {
-    FILE *fp = NULL;
-    char buf[64] = "";
-    char scriptPath[600];
-    char pyCmd[700];
-    int z = 0;
+    int r = 0, c = 0;
+    Pixel bg = 0x002B3B55;
 
-    const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( pyCmd, sizeof(pyCmd), "python \"%s\" --periodic-table --lang \"%s\"", scriptPath, lf );
-#else
-    snprintf( pyCmd, sizeof(pyCmd), "python3 \"%s\" --periodic-table --lang \"%s\"", scriptPath, lf );
-#endif
+    if( z == 1 )       { r = 0; c = 0;  bg = 0x001D4ED8; }
+    else if( z == 2 )  { r = 0; c = 17; bg = 0x007C3AED; }
+    else if( z <= 4 )  { r = 1; c = z - 3; }
+    else if( z <= 10 ) { r = 1; c = z + 7; }
+    else if( z <= 12 ) { r = 2; c = z - 11; }
+    else if( z <= 18 ) { r = 2; c = z - 1; }
+    else if( z <= 36 ) { r = 3; c = z - 19; }
+    else if( z <= 54 ) { r = 4; c = z - 37; }
+    else if( z <= 56 ) { r = 5; c = z - 55; }
+    else if( z <= 71 ) { r = 8; c = (z - 57) + 3; bg = 0x000F766E; }
+    else if( z <= 86 ) { r = 5; c = z - 69; }
+    else if( z <= 88 ) { r = 6; c = z - 87; }
+    else if( z <= 103 ){ r = 9; c = (z - 89) + 3; bg = 0x009D174D; }
+    else if( z <= 118 ){ r = 6; c = z - 101; }
 
-    fp = popen( pyCmd, "r" );
-    if( fp )
-    {   if( fgets(buf, sizeof(buf), fp) )
-            z = atoi( buf );
-        pclose( fp );
+    if( z > 2 && !(z >= 57 && z <= 71) && !(z >= 89 && z <= 103) )
+    {   if( c == 0 ) bg = 0x00B91C1C;                     /* Alkalimetaller */
+        else if( c == 1 ) bg = 0x00C2410C;                /* Jordalkalimetaller */
+        else if( c >= 2 && c <= 11 ) bg = 0x001E40AF;     /* Overgangsmetaller */
+        else if( c == 17 ) bg = 0x007C3AED;               /* Edelgasser */
+        else if( c == 16 && r <= 5 ) bg = 0x00047857;     /* Halogener */
+        else if( (z==5)||(z==14)||(z==32)||(z==33)||(z==51)||(z==52) ) bg = 0x000E7490; /* Halvmetaller */
+        else if( (z==6)||(z==7)||(z==8)||(z==15)||(z==16)||(z==34) ) bg = 0x001D4ED8;   /* Ikke-metaller */
+        else bg = 0x00374151;                             /* Ovrige metaller */
+    }
+    *outRow = r;
+    *outCol = c;
+    *outBg  = bg;
+}
+
+static void PTFillRect( int x, int y, int w, int h, Pixel col )
+{
+    int xx, yy;
+    if( !FBuffer ) return;
+    for( yy = y; yy < y + h; yy++ )
+    {   if( yy < 0 || yy >= YRange ) continue;
+        for( xx = x; xx < x + w; xx++ )
+            if( xx >= 0 && xx < XRange )
+                FBuffer[(Long)yy * XRange + xx] = col;
+    }
+}
+
+static void PTOutlineRect( int x, int y, int w, int h, Pixel col )
+{
+    PTFillRect( x, y, w, 1, col );
+    PTFillRect( x, y + h - 1, w, 1, col );
+    PTFillRect( x, y, 1, h, col );
+    PTFillRect( x + w - 1, y, 1, h, col );
+}
+
+void OpenPeriodicTableDialog(void)
+{
+    extern int NativeDialogActive;
+    int selectedZ = 0;
+    int hoverZ = (AtomViewElem >= 1 && AtomViewElem <= 118) ? AtomViewElem : 6;
+    int done = 0;
+    char typed[24] = "";
+    int typedLen = 0;
+    SDL_Event ev;
+
+    NativeDialogActive = 1;
+    SDL_StartTextInput();
+
+    while( !done )
+    {   int boxW = (XRange - 24 < 1140) ? (XRange - 24) : 1140;
+        int boxH = (YRange - 24 < 650) ? (YRange - 24) : 650;
+        int bx, by, cellW, cellH, gridX, gridY, z;
+        int mx = 0, my = 0;
+
+        if( boxW < 640 ) boxW = 640;
+        if( boxH < 460 ) boxH = 460;
+        bx = (XRange - boxW) / 2;
+        by = (YRange - boxH) / 2;
+
+        cellW = (boxW - 36) / 18;
+        cellH = (boxH - 165) / 10;
+        if( cellW < 32 ) cellW = 32;
+        if( cellH < 34 ) cellH = 34;
+        gridX = bx + (boxW - cellW * 18) / 2;
+        gridY = by + 96;
+
+        SDL_GetMouseState( &mx, &my );
+
+        /* Bakgrunnsramme */
+        PTFillRect( bx - 2, by - 2, boxW + 4, boxH + 4, 0x0060A5FA );
+        PTFillRect( bx, by, boxW, boxH, 0x000F172A );
+        PTFillRect( bx, by, boxW, 38, 0x001E3A8A );
+        DrawBoldText( bx + 16, by + 23, TR(22), 4 );
+        DrawBoldText( bx + boxW - 125, by + 23, "[Esc] Close", 4 );
+
+        /* Info-linje for valgt/hovered grunnstoff */
+        if( hoverZ >= 1 && hoverZ < ELEM_TABLE_LEN )
+        {   char infoLine[220];
+            const ElemInfo *ei = &ElemTable[hoverZ];
+            snprintf( infoLine, sizeof(infoLine),
+                      "Z=%d  %s (%s)  |  Mass: %s u  |  Neutrons: %d  |  Config: %s",
+                      hoverZ, ei->sym, ei->name, ei->mass ? ei->mass : "-",
+                      ei->neutrons, ei->config ? ei->config : "-" );
+            PTFillRect( bx + 14, by + 46, boxW - 28, 38, 0x001E293B );
+            PTOutlineRect( bx + 14, by + 46, boxW - 28, 38, 0x0038BDF8 );
+            DrawBoldText( bx + 24, by + 69, infoLine, 4 );
+        }
+
+        /* Tegn alle 118 grunnstoffer */
+        for( z = 1; z <= 118; z++ )
+        {   int r, c, cx, cy, isHov;
+            Pixel bg;
+            char zBuf[8];
+            GetPTCellPosAndColor( z, &r, &c, &bg );
+            cx = gridX + c * cellW;
+            cy = gridY + r * cellH;
+            isHov = (mx >= cx && mx < cx + cellW - 2 && my >= cy && my < cy + cellH - 2);
+            if( isHov )
+            {   hoverZ = z;
+                bg = 0x002563EB;
+            }
+            PTFillRect( cx + 1, cy + 1, cellW - 3, cellH - 3, bg );
+            PTOutlineRect( cx + 1, cy + 1, cellW - 3, cellH - 3, isHov ? 0x00FACC15 : 0x00475569 );
+
+            snprintf( zBuf, sizeof(zBuf), "%d", z );
+            {   int zx = cx + (cellW - (int)strlen(zBuf) * 8) / 2;
+                int sx = cx + (cellW - (int)strlen(ElemTable[z].sym) * 8) / 2;
+                if( zx < cx + 2 ) zx = cx + 2;
+                if( sx < cx + 2 ) sx = cx + 2;
+                DrawBoldText( zx, cy + 15, zBuf, 3 );
+                DrawBoldText( sx, cy + (cellH / 2) + 14, ElemTable[z].sym, 4 );
+            }
+        }
+
+        /* Etiketter for Lantanider & Aktinider */
+        DrawBoldText( gridX + 2, gridY + 8 * cellH + 26, "*57-71", 3 );
+        DrawBoldText( gridX + 2, gridY + 9 * cellH + 26, "**89-103", 3 );
+
+        /* Hurtigsok-felt nederst */
+        {   char searchBar[128];
+            int footY = by + boxH - 42;
+            PTFillRect( bx + 14, footY, boxW - 28, 30, 0x001E293B );
+            PTOutlineRect( bx + 14, footY, boxW - 28, 30, 0x00475569 );
+            snprintf( searchBar, sizeof(searchBar),
+                      "Click any element in the table, or type Z / Symbol + Enter: %s_", typed );
+            DrawBoldText( bx + 24, footY + 20, searchBar, 4 );
+        }
+
+        TransferImage();
+
+        while( SDL_PollEvent(&ev) )
+        {   if( ev.type == SDL_QUIT )
+            {   done = 1;
+            } else if( ev.type == SDL_TEXTINPUT )
+            {   if( typedLen + (int)strlen(ev.text.text) < 20 )
+                {   strcat( typed, ev.text.text );
+                    typedLen = (int)strlen( typed );
+                }
+            } else if( ev.type == SDL_KEYDOWN )
+            {   SDL_Keycode sym = ev.key.keysym.sym;
+                if( sym == SDLK_ESCAPE )
+                {   done = 1;
+                } else if( sym == SDLK_BACKSPACE && typedLen > 0 )
+                {   typed[--typedLen] = '\0';
+                } else if( sym == SDLK_RETURN || sym == SDLK_KP_ENTER )
+                {   if( typedLen > 0 )
+                    {   int kz = atoi( typed );
+                        if( kz <= 0 )
+                        {   int k;
+                            for( k = 1; k <= 118; k++ )
+                                if( !strcasecmp(ElemTable[k].sym, typed) || !strcasecmp(ElemTable[k].name, typed) )
+                                {   kz = k; break; }
+                        }
+                        if( kz >= 1 && kz <= 118 ) { selectedZ = kz; done = 1; }
+                    } else if( hoverZ >= 1 && hoverZ <= 118 )
+                    {   selectedZ = hoverZ;
+                        done = 1;
+                    }
+                }
+            } else if( ev.type == SDL_MOUSEBUTTONDOWN && ev.button.button == SDL_BUTTON_LEFT )
+            {   int cmx = ev.button.x, cmy = ev.button.y;
+                if( cmx < bx || cmx >= bx + boxW || cmy < by || cmy >= by + boxH )
+                {   done = 1;
+                } else
+                {   for( z = 1; z <= 118; z++ )
+                    {   int r, c, cx, cy;
+                        Pixel dummy;
+                        GetPTCellPosAndColor( z, &r, &c, &dummy );
+                        cx = gridX + c * cellW;
+                        cy = gridY + r * cellH;
+                        if( cmx >= cx && cmx < cx + cellW - 2 && cmy >= cy && cmy < cy + cellH - 2 )
+                        {   selectedZ = z;
+                            done = 1;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        SDL_Delay( 16 );
     }
 
-    if( GuiWindow )
-        SDL_RaiseWindow( GuiWindow );
+    SDL_StopTextInput();
+    NativeDialogActive = 0;
 
-    if( z >= 1 && z < ELEM_TABLE_LEN )
-    {   const ElemInfo *info = &ElemTable[z];
-        strncpy( AtomViewName, info->sym, sizeof(AtomViewName) - 1 );
-        AtomViewName[sizeof(AtomViewName) - 1] = 0;
+    if( selectedZ >= 1 && selectedZ < ELEM_TABLE_LEN )
+    {   const ElemInfo *info = &ElemTable[selectedZ];
+        snprintf( AtomViewName, sizeof(AtomViewName), "%s", info->sym );
         strcpy( AtomViewRes, "PT " );
-        AtomViewElem = z;
-        AtomViewSerNo = z;
-        AtomViewResNo = z;
+        AtomViewElem = selectedZ;
+        AtomViewSerNo = selectedZ;
+        AtomViewResNo = selectedZ;
         AtomViewChain = '-';
         AtomViewX = 0.0;
         AtomViewY = 0.0;
@@ -618,9 +796,9 @@ void OpenPeriodicTableDialog()
         AtomViewActive = 1;
         ActiveMenu = -1;
         snprintf( CmdStatus, sizeof(CmdStatus), "%s (Z=%d) - %s",
-                  info->name, z, TR(61) );
-        TransferImage();
+                  info->name, selectedZ, TR(61) );
     }
+    TransferImage();
 }
 
 Atom __far *FindClickedAtom( int mx, int my )

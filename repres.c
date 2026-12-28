@@ -61,8 +61,7 @@ static Label *FreeLabel;
                      for(bptr=chain->blist;bptr;bptr=bptr->bnext)
  
 
-static void FatalRepresError(ptr)
-    char *ptr;
+static void FatalRepresError( char * ptr )
 {
     char buffer[80];
  
@@ -76,7 +75,7 @@ static void FatalRepresError(ptr)
 /*============================*/
 
 
-static void ResetLabels()
+static void ResetLabels(void)
 {
     register Label *ptr;
  
@@ -90,8 +89,7 @@ static void ResetLabels()
 }
  
 
-void DeleteLabel( label )
-    Label *label;
+void DeleteLabel( Label * label )
 {
     register Label **ptr;
  
@@ -108,7 +106,7 @@ void DeleteLabel( label )
 }
  
 
-int DeleteLabels()
+int DeleteLabels(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -133,8 +131,7 @@ int DeleteLabels()
 }
 
 
-Label *CreateLabel( text, len )
-    char *text;  int len;
+Label *CreateLabel( char * text, int len )
 {
     register Label *ptr;
  
@@ -159,8 +156,7 @@ Label *CreateLabel( text, len )
 }
  
  
-void DefineLabels( label )
-    char *label;
+void DefineLabels( char * label )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -198,8 +194,7 @@ void DefineLabels( label )
 }
  
  
-void DefaultLabels( enable )
-    int enable;
+void DefaultLabels( int enable )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -265,7 +260,7 @@ void DefaultLabels( enable )
 }
 
 
-void DisplayLabels()
+void DisplayLabels(void)
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -314,7 +309,7 @@ void DisplayLabels()
 void AddMonitors( Atom __far*, Atom __far* );
 #endif
  
-void DeleteMonitors()
+void DeleteMonitors(void)
 {
     register Monitor *ptr;
  
@@ -375,8 +370,7 @@ void AddMonitors( src, dst )
 }
 
 
-void CreateMonitor( src, dst )
-    Long src, dst;
+void CreateMonitor( Long src, Long dst )
 {
     register Chain __far *chain;
     register Group __far *group;
@@ -432,7 +426,7 @@ void CreateMonitor( src, dst )
 }
  
  
-void DisplayMonitors()
+void DisplayMonitors(void)
 {
     register Atom __far *s;
     register Atom __far *d;
@@ -506,7 +500,7 @@ static int TestSolventDot( Long, Long, Long );
 #endif
  
  
-void DeleteSurface()
+void DeleteSurface(void)
 {
     register DotStruct __far *ptr;
     register int shade;
@@ -526,8 +520,7 @@ void DeleteSurface()
 }
  
  
-static void AddDot( x, y, z, col )
-    Long x, y, z; int col;
+static void AddDot( Long x, Long y, Long z, int col )
 {
     register DotStruct __far *ptr;
     register int i, shade;
@@ -553,8 +546,7 @@ static void AddDot( x, y, z, col )
 }
  
  
-static void CheckVDWDot( x, y, z, col )
-    Long x, y, z; int col;
+static void CheckVDWDot( Long x, Long y, Long z, int col )
 {
     register Item __far *item;
     register Atom __far *aptr;
@@ -593,8 +585,7 @@ static void CheckVDWDot( x, y, z, col )
 }
  
  
-static int TestSolventDot( x, y, z )
-    Long x, y, z;
+static int TestSolventDot( Long x, Long y, Long z )
 {
     register Item __far *item;
     register Atom __far *aptr;
@@ -622,9 +613,9 @@ static int TestSolventDot( x, y, z )
     uz = (int)((z+dist)*IVoxRatio);
     if( uz < 0 ) return( True );
  
-    if( lx < 0 ) lx = 0;  if( ux >= VOXORDER ) ux = VOXORDER-1;
-    if( ly < 0 ) ly = 0;  if( uy >= VOXORDER ) uy = VOXORDER-1;
-    if( lz < 0 ) lz = 0;  if( uz >= VOXORDER ) uz = VOXORDER-1;
+        if( lx < 0 ) lx = 0;  if( ux >= VOXORDER ) ux = VOXORDER-1;
+        if( ly < 0 ) ly = 0;  if( uy >= VOXORDER ) uy = VOXORDER-1;
+        if( lz < 0 ) lz = 0;  if( uz >= VOXORDER ) uz = VOXORDER-1;
  
     for( ix=lx; ix<=ux; ix++ )
        for( iy=ly; iy<=uy; iy++ )
@@ -652,7 +643,7 @@ static int TestSolventDot( x, y, z )
 }
  
  
-static void InitElemDots()
+static void InitElemDots(void)
 {
     register int i,size;
  
@@ -665,8 +656,7 @@ static void InitElemDots()
 }
  
  
-static void AddElemDots( elem, density )
-    int elem, density;
+static void AddElemDots( int elem, int density )
 {
     register DotVector __far *ptr;
     register DotVector __far *probe;
@@ -724,7 +714,7 @@ static void AddElemDots( elem, density )
 }
  
  
-static void FreeElemDots()
+static void FreeElemDots(void)
 {
     register int i;
  
@@ -735,8 +725,7 @@ static void FreeElemDots()
 }
  
  
-void CalculateSurface( density )
-    int density;
+void CalculateSurface( int density )
 {
     register DotVector __far *probe;
     register DotVector __far *ptr;
@@ -787,7 +776,7 @@ void CalculateSurface( density )
 }
  
  
-void DisplaySurface()
+void DisplaySurface(void)
 {
     register DotStruct __far *ptr;
     register int xi,yi,zi;
@@ -818,8 +807,7 @@ void DisplaySurface()
 /*==============================*/
 
  
-static void CalculateVInten( ptr )
-    Knot *ptr;
+static void CalculateVInten( Knot * ptr )
 {
     register Real inten;
  
@@ -847,8 +835,7 @@ static void CalculateVInten( ptr )
 }
  
 
-static void CalculateHInten( ptr )
-    Knot *ptr;
+static void CalculateHInten( Knot * ptr )
 {
     register Real inten;
  
@@ -880,8 +867,7 @@ static void CalculateHInten( ptr )
 }
  
  
-void DisplayRibbon( chain )
-    Chain  __far *chain;
+void DisplayRibbon( Chain  __far * chain )
 {
     register Group __far *group;
     register Atom __far *captr;
@@ -1306,7 +1292,7 @@ void DisplayRibbon( chain )
  
  
 
-void ResetRepres()
+void ResetRepres(void)
 {
     DeleteSurface();
     DeleteMonitors();
@@ -1322,7 +1308,7 @@ void ResetRepres()
 }
 
 
-void InitialiseRepres()
+void InitialiseRepres(void)
 {
     DotPtr = (DotStruct __far*)0;
     MonitList = (Monitor __far*)0;

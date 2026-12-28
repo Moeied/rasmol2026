@@ -294,6 +294,8 @@ static void ShowAboutDialog(void)
 
 #include <time.h>
 
+int RunNativeFileDialog( int isSave, const char *title, char *outPath, size_t outSize );
+void OpenNativeHelpDialog(void);
 void DrawUI(void);
 static void SavePNGSnapshot(void)
 {
@@ -812,7 +814,7 @@ void RunRasMolCmd( const char *cmd )
         return;
     }
     if( !strcmp(cmd, "__SHOW_HELP__") )
-    {   ShowHelpDialog();
+    {   OpenNativeHelpDialog();
         ReDrawFlag |= RFTransX;
         TransferImage();
         return;

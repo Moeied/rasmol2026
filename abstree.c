@@ -100,8 +100,7 @@ static int AminoProp[] = {
         };
 
 
-static void FatalExprError(ptr)
-    char *ptr;
+static void FatalExprError( char * ptr )
 {
     char buffer[80];
 
@@ -118,8 +117,7 @@ static int IsSetMember( AtomSet __far* );
 #endif
 
 
-static AtomSet __far *SetInsert( ptr, item )
-    AtomSet __far *ptr;  Atom __far *item;
+static AtomSet __far *SetInsert( AtomSet __far * ptr, Atom __far * item )
 {
     register AtomSet __far *temp;
     register int i;
@@ -149,9 +147,7 @@ static AtomSet __far *SetInsert( ptr, item )
 }
 
 
-static int IsWithinRadius( ptr, limit )
-    AtomSet __far *ptr;
-    Long limit;
+static int IsWithinRadius( AtomSet __far * ptr, Long limit )
 {
     register Atom __far *aptr;
     register Long dx,dy,dz;
@@ -172,8 +168,7 @@ static int IsWithinRadius( ptr, limit )
 }
 
 
-static int IsSetMember( ptr )
-    AtomSet __far *ptr;
+static int IsSetMember( AtomSet __far * ptr )
 {
     register int i;
 
@@ -187,8 +182,7 @@ static int IsSetMember( ptr )
 }
 
 
-void DeleteAtomSet( ptr )
-    AtomSet __far *ptr;
+void DeleteAtomSet( AtomSet __far * ptr )
 {
     register AtomSet __far *temp;
 
@@ -202,7 +196,7 @@ void DeleteAtomSet( ptr )
 }
 
 
-Expr *AllocateNode()
+Expr *AllocateNode(void)
 {
     register Expr *ptr;
     register int i;
@@ -224,8 +218,7 @@ Expr *AllocateNode()
 }
 
 
-void DeAllocateExpr( expr )
-    Expr *expr;
+void DeAllocateExpr( Expr * expr )
 {
     if( !expr ) return;
     if( (expr == &FalseExpr) ||
@@ -251,8 +244,7 @@ void DeAllocateExpr( expr )
  * everywhere else (Chain.ident); only selection by name is limited
  * to disambiguating on the first 4 characters.
  */
-Long ChainIdentValue( name )
-    char *name;
+Long ChainIdentValue( char * name )
 {
     register Long val;
     register int i;
@@ -268,9 +260,7 @@ Long ChainIdentValue( name )
 }
 
 
-int GetElemNumber( group, aptr )
-    Group __far *group;
-    Atom __far *aptr;
+int GetElemNumber( Group __far * group, Atom __far * aptr )
 {
     register char ch1,ch2;
     register char *ptr;
@@ -495,8 +485,7 @@ int GetElemNumber( group, aptr )
 }
 
 
-int ElemVDWRadius( elem )
-    int elem;
+int ElemVDWRadius( int elem )
 {
     if( !HasHydrogen )
         switch( elem )
@@ -509,8 +498,7 @@ int ElemVDWRadius( elem )
 }
 
 
-static int EvaluateProperty( prop )
-    int prop;
+static int EvaluateProperty( int prop )
 {
     switch( prop )
     {   case( PropIdent ):    return( QAtom->serno );
@@ -621,8 +609,7 @@ static int EvaluateProperty( prop )
 }
 
 
-int EvaluateExpr( expr )
-    Expr *expr;
+int EvaluateExpr( Expr * expr )
 {
     register int lft, rgt;
 
@@ -667,8 +654,7 @@ int EvaluateExpr( expr )
 }
 
 
-AtomSet __far *BuildAtomSet( expr )
-    Expr *expr;
+AtomSet __far *BuildAtomSet( Expr * expr )
 {
     register AtomSet __far *ptr;
 
@@ -686,8 +672,7 @@ AtomSet __far *BuildAtomSet( expr )
 
 
 
-int DefineSetExpr( ident, expr )
-    char *ident;  Expr *expr;
+int DefineSetExpr( char * ident, Expr * expr )
 {
     register SymEntry __far * __far *prev;
     register SymEntry __far *ptr;
@@ -731,8 +716,7 @@ int DefineSetExpr( ident, expr )
 }
 
 
-Expr *LookUpSetExpr( ident )
-    char *ident;
+Expr *LookUpSetExpr( char * ident )
 {
     register SymEntry __far *ptr;
     register Expr *expr;
@@ -755,8 +739,7 @@ Expr *LookUpSetExpr( ident )
 }
 
 
-static int ElemCompare( ident, elem )
-    char *ident, *elem;
+static int ElemCompare( char * ident, char *elem )
 {
     while( *elem )
         if( *elem++ != *ident++ )
@@ -769,8 +752,7 @@ static int ElemCompare( ident, elem )
 }
 
 
-Expr *LookUpElement( ident )
-    char *ident;
+Expr *LookUpElement( char * ident )
 {
     register Expr *expr;
     register int elem;
@@ -812,8 +794,7 @@ Expr *LookUpElement( ident )
 
 
 
-static int MatchWildName( src, dst, size, len )
-    char *src, *dst; int size, len;
+static int MatchWildName( char * src, char *dst, int size, int len )
 {
     register int i, left;
 
@@ -840,8 +821,7 @@ static int MatchWildName( src, dst, size, len )
 
 
 
-int ParsePrimitiveExpr( orig )
-    char **orig;
+int ParsePrimitiveExpr( char ** orig )
 {
     static char NameBuf[4];
     register Expr *tmp1,*tmp2;
@@ -1021,8 +1001,7 @@ int ParsePrimitiveExpr( orig )
 }
 
 
-static char *FormatInteger( ptr, value )
-    char *ptr; int value;
+static char *FormatInteger( char * ptr, int value )
 {
     auto char buffer[10];
     register char *tmp;
@@ -1048,11 +1027,7 @@ static char *FormatInteger( ptr, value )
 }
 
 
-void FormatLabel( chain, group, aptr, label, ptr )
-    Chain __far *chain;
-    Group __far *group;
-    Atom __far *aptr;
-    char *label, *ptr;
+void FormatLabel( Chain __far * chain, Group __far * group, Atom __far * aptr, char * label, char *ptr )
 {
     register char ch;
     register int i,j;
@@ -1125,8 +1100,7 @@ static void DeleteSymEntry( SymEntry __far* );
 #endif
 
 
-static void DeleteSymEntry( ptr )
-    SymEntry __far *ptr;
+static void DeleteSymEntry( SymEntry __far * ptr )
 {
     if( ptr->lft )
         DeleteSymEntry( ptr->lft );
@@ -1142,7 +1116,7 @@ static void DeleteSymEntry( ptr )
 }
 
 
-void ResetSymbolTable()
+void ResetSymbolTable(void)
 {
     if( SymbolTable )
     {   DeleteSymEntry(SymbolTable);
@@ -1151,9 +1125,7 @@ void ResetSymbolTable()
 }
 
 
-double CalcDistance( atm1, atm2 )
-    Atom __far *atm1;
-    Atom __far *atm2;
+double CalcDistance( Atom __far * atm1, Atom __far * atm2 )
 {
     register Long dx,dy,dz;
     register double dist2;
@@ -1168,10 +1140,7 @@ double CalcDistance( atm1, atm2 )
 }
 
 
-double CalcAngle( atm1, atm2, atm3 )
-    Atom __far *atm1;
-    Atom __far *atm2;
-    Atom __far *atm3;
+double CalcAngle( Atom __far * atm1, Atom __far * atm2, Atom __far * atm3 )
 {
     register double ulen2,vlen2;
     register double ux,uy,uz;
@@ -1197,9 +1166,7 @@ double CalcAngle( atm1, atm2, atm3 )
 }
 
 
-double CalcTorsion( atm1, atm2, atm3, atm4 )
-    Atom __far *atm1;  Atom __far *atm2;
-    Atom __far *atm3;  Atom __far *atm4;
+double CalcTorsion( Atom __far * atm1, Atom __far * atm2, Atom __far * atm3, Atom __far * atm4 )
 {
     register double ax, ay, az;
     register double bx, by, bz;
@@ -1271,18 +1238,14 @@ double CalcTorsion( atm1, atm2, atm3, atm4 )
 
 
 #ifndef ABSTREE
-double CalcDihedral( atm1, atm2, atm3, atm4 )
-    Atom __far *atm1;  Atom __far *atm2;
-    Atom __far *atm3;  Atom __far *atm4;
+double CalcDihedral( Atom __far * atm1, Atom __far * atm2, Atom __far * atm3, Atom __far * atm4 )
 {
     return( 180.0 - CalcTorsion(atm1,atm2,atm3,atm4) );
 }
 
 
 /* Note: curr == prev->gnext! */
-double CalcPhiAngle( prev, curr )
-    Group __far *prev;
-    Group __far *curr;
+double CalcPhiAngle( Group __far * prev, Group __far * curr )
 {
     Atom __far *prevc;
     Atom __far *currca;
@@ -1299,9 +1262,7 @@ double CalcPhiAngle( prev, curr )
 
 
 /* Note: next == curr->gnext! */
-double CalcPsiAngle( curr, next )
-    Group __far *curr;
-    Group __far *next;
+double CalcPsiAngle( Group __far * curr, Group __far * next )
 {
     Atom __far *nextn;
     Atom __far *currca;
@@ -1318,7 +1279,7 @@ double CalcPsiAngle( curr, next )
 #endif
 
 
-void InitialiseAbstree()
+void InitialiseAbstree(void)
 {
     FalseExpr.type = OpConst | OpLftVal | OpRgtVal;
     FalseExpr.rgt.val = FalseExpr.lft.val = 0;

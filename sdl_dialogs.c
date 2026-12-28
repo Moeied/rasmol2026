@@ -203,8 +203,7 @@ void OpenNativeHelpDialog(void)
         {   size_t l = strlen(raw);
             while( l > 0 && (raw[l-1] == '\n' || raw[l-1] == '\r') ) raw[--l] = '\0';
             if( raw[0] == '?' ) continue;
-            strncpy( lines[numLines], raw, 110 );
-            lines[numLines][110] = '\0';
+            snprintf( lines[numLines], sizeof(lines[numLines]), "%s", raw );
             numLines++;
         }
         fclose( fp );
@@ -332,7 +331,7 @@ int RunNativeFileDialog( int isSave, const char *title, char *outPath, size_t ou
         }
 
         {   const char *labels[32];
-            char paths[32][256];
+            char paths[32][280];
             int count = 0, dIdx;
             const char *dirs[2] = { ".", "Molecules" };
             for( dIdx = 0; dIdx < 2 && count < 32; dIdx++ )
@@ -342,8 +341,8 @@ int RunNativeFileDialog( int isSave, const char *title, char *outPath, size_t ou
                 while( (ent = readdir(d)) != NULL && count < 32 )
                 {   const char *dot = strrchr( ent->d_name, '.' );
                     if( dot && (!strcasecmp(dot, ".pdb") || !strcasecmp(dot, ".cif") || !strcasecmp(dot, ".ent")) )
-                    {   if( dIdx == 0 ) snprintf( paths[count], 256, "%s", ent->d_name );
-                        else snprintf( paths[count], 256, "Molecules/%s", ent->d_name );
+                    {   if( dIdx == 0 ) snprintf( paths[count], sizeof(paths[count]), "%s", ent->d_name );
+                        else snprintf( paths[count], sizeof(paths[count]), "Molecules/%s", ent->d_name );
                         labels[count] = paths[count];
                         count++;
                     }
