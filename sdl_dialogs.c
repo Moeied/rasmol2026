@@ -8,6 +8,7 @@ int NativeDialogActive = 0;
 #include "rasmol.h"
 #include "sdl_gui.h"
 
+#undef SetSize
 #ifdef _WIN32
 #include <windows.h>
 #include <commdlg.h>
