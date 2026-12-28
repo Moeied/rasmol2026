@@ -249,3 +249,73 @@
 247=[Home] Reset camera       [Space] Pause   [+/-] Temp / Volume   [Ctrl+K] Catalyst
 248=Press [Esc] or type 'help' again to close this reference card
 249=Camera reset (Home)
+250=3D NMR Spectroscopy (1H & 13C)...
+251=3D NMR Spectroscopy & Chemical Shift (ppm)
+252=Choose molecule for 1H / 13C NMR analysis:
+253=Start 3D NMR Spectroscopy
+254=1H-NMR (0 - 12 ppm, n+1 splitting & integral)
+255=13C-NMR (0 - 220 ppm, carbon skeleton)
+256=[Left/Right] Switch peak  [Tab] 1H / 13C  [Home] Reset  [Esc] Back
+257=Chemical shift:
+258=Multiplicity & Integral:
+259=Loaded Molecule (PDB 1H/13C Environments)
+260=Or enter any chemical formula (e.g. CH3COOH, CH3CH2Cl, C6H5CH3, CH3CHO):
+261=Gold glow = Resonating nuclei | Cyan = Neighbor protons (splitting)
+262=3D Mass Spectrometry (MS) & Fragmentation...
+263=3D Mass Spectrometry (70 eV EI-MS) & Bond Cleavage
+264=Choose molecule for mass spectrometric fragmentation:
+265=Start 3D Mass Spectrometry
+266=70 eV Electron Impact (EI) | Gold = Cation (m/z) | Gray = Neutral radical
+267=[Left/Right] Switch m/z peak  [Space] Pause  [Home] Reset  [Esc] Back
+268=Selected fragment ion (m/z):
+269=Fragmentation pathway:
+270=Loaded Molecule (PDB Peptide/Ligand MS Profile)
+271=Or enter any chemical formula (e.g. CH3COOH, C4H10, CH3CH2Cl, C6H6):
+272=Molecular Ion (M+.) vs Base Peak (100%)
+273=3D Conformational Analysis (Newman & Chair)...
+274=3D Conformational Analysis: Torsion Angle & Ring-Flip
+275=Choose molecule for conformational analysis:
+276=Start 3D Conformational Analysis
+277=Newman Projection (Front C2 vs Back C3) & Torsional Energy
+278=Cyclohexane Ring-Flip: Red = Axial | Green = Equatorial
+279=[Left/Right] Step angle (15 deg)  [Tab] Anti/Gauche/Eclipsed  [Space] Pause  [Esc] Back
+280=Dihedral angle (phi):
+281=Conformation & Steric Energy:
+282=Cyclohexane (C6H12) - Chair <-> Twist-Boat <-> Flipped Chair
+283=Methylcyclohexane - Axial vs Equatorial (1,3-Diaxial Strain)
+284=Or enter custom C-C substituted chain (e.g. C2H4Cl2, C4H10, C3H8, C2H6):
+285=3D Phase Diagram & State Changes...
+286=3D Phase Diagram (P/T) & Molecular Motion
+287=Choose substance for 3D phase diagram & state transitions:
+288=Start 3D Phase Diagram
+289=Solid (Crystalline Lattice Vibration)
+290=Liquid (Free-Flowing Condensed Phase)
+291=Gas (High Kinetic Energy Diffusion)
+292=Supercritical Fluid (T > Tc, P > Pc)
+293=[+/-] Temp (T)  [PgUp/PgDn] Pressure (P)  [Tab] Triple/Critical Pt  [Esc] Back
+294=Water (H2O) - Triple Point (0.01 C, 0.006 atm) & Negative Melting Slope
+295=Carbon Dioxide (CO2) - Sublimes at 1 atm, Liquid above 5.1 atm
+296=Nitrogen (N2) - Cryogenic Boiling (-195.8 C) & Critical Point
+297=Ethanol (C2H5OH) - Volatile Liquid (Boiling Point 78.4 C)
+298=3D Radioactive Decay & Half-Life...
+299=3D Radioactive Decay (alpha, beta-, beta+, gamma) & Half-Life
+300=Choose radioactive isotope and decay mode:
+301=Start 3D Radioactive Decay
+302=Uranium-238 (238U -> 234Th + alpha) - Alpha Decay (T1/2 = 4.47 Gyr)
+303=Carbon-14 (14C -> 14N + beta-) - Beta-Minus & Radiocarbon Dating (T1/2 = 5730 yr)
+304=Fluorine-18 (18F -> 18O + beta+) - Positron Emission / PET Scan (T1/2 = 109.8 min)
+305=Technetium-99m (99mTc -> 99Tc + gamma) - Gamma Emission (T1/2 = 6.01 hr)
+306=Iodine-131 (131I -> 131Xe + beta- + gamma) - Medical Isotope (T1/2 = 8.02 days)
+307=[Left/Right] Step time  [Tab] 1x/2x/3x T1/2  [Space] Pause  [Esc] Back
+308=Nuclear equation:
+309=Remaining parent nuclei N(t):
+310=Lab Challenge / Quiz Mode...
+311=Export Lab Report (.md / .csv)...
+312=RasMol 2026 - Interactive Chemistry Quiz & Lab Challenge
+313=Score:
+314=Correct!
+315=Incorrect - Correct answer is:
+316=Click [1-4] to answer | [Next / Enter] Next question | [Esc] Close quiz
+317=Lab report saved in Reports/:
+318=Next Question ->
+319=Close Quiz [X]

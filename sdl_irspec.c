@@ -611,3 +611,30 @@ DrawBoldText( 16, botY - 42, IRMolTitle, 4 );
 SetFontSize( 10 );
 DrawBoldText( 16, botY - 20, TR(235), 4 );
 }
+
+int HandleIRGraphClick( int mx, int my )
+{
+    int topY = MENU_H;
+    int botY = ShowConsole ? (YRange - CMD_H) : YRange;
+    int boxW = (int)(XRange * 0.44);
+    int boxH = botY - topY - 110;
+    int bx = XRange - boxW - 18;
+    int by = topY + 22;
+    int gx0 = bx + 42, gx1 = bx + boxW - 18;
+    int gyTop = by + 48, gyBot = by + boxH - 36;
+    int k, best = -1, bestDist = 9999;
+
+    if( NumIRPeaks <= 0 || mx < gx0 || mx > gx1 || my < gyTop - 16 || my > gyBot + 16 )
+        return 0;
+
+    for( k = 0; k < NumIRPeaks; k++ )
+    {   int ppx = gx0 + (int)(((4000.0 - IRPeaks[k].wavenumber) / 3500.0) * (gx1 - gx0));
+        int d = abs( mx - ppx );
+        if( d < bestDist ) { bestDist = d; best = k; }
+    }
+    if( best >= 0 )
+    {   IRSpecSelectedPeak = best;
+        return 1;
+    }
+    return 0;
+}

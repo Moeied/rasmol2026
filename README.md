@@ -43,7 +43,7 @@ The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palet
 * **Complete Periodic Table:** Includes all **118 elements** (`H` through `Og`) with atomic mass, electron configuration, and neutron count.
 
 ### E. User Interface and Multilingual Support (`sdl_ui.c`, `sdl_lang.c`, `rasmol_help.py`)
-* **Built-In Menu Bar, Molecule Info Panel, and Console:** Dropdown menus for *File*, *Display*, *Colours*, *Options*, *3D Simulation*, *Console*, *Language*, and *Help* (gathering all 8 interactive 3D simulators under one dedicated top-level menu), a right-aligned Molecule Info panel (filename, chains, groups, atoms, and bonds), and a command console with history (`Up/Down` arrows) and `Tab` toggle.
+* **Built-In Menu Bar, Molecule Info Panel, and Console:** Dropdown menus for *File*, *Display*, *Colours*, *Options*, *3D Simulation*, *Console*, *Language*, and *Help* (gathering all 12 interactive 3D chemistry & physics simulators, the Interactive Lab Quiz, and Markdown/CSV Lab Report Export under one dedicated top-level menu), a right-aligned Molecule Info panel (filename, chains, groups, atoms, and bonds), and a command console with history (`Up/Down` arrows) and `Tab` toggle.
 * **Indexed Localization System (`Languages/*.lang`):** All UI strings are loaded dynamically from `Languages/` at startup, allowing instant language switching from the top menu and automatic discovery of new `.lang` files.
 
 ---
@@ -98,6 +98,11 @@ The original Unix/Linux release relied on legacy X11 (`Xlib`), 8-bit color palet
 
 ---
 
+* **Ideal Gas Law Calculator ($PV = nRT$):** Supports gas volumes in liters (`L`) and pressure/temperature conditions (`predict 2L N2 + 6L H2 at 2atm` or `predict 5L CH4 + 10L O2 at 200kPa, 350K`), converting volumes via $n = PV/(RT)$ and reporting product yields in grams, moles, and liters.
+* **Organic Substitution & Elimination Mechanisms ($S_N1$, $S_N2$, E2):** Automatically classifies haloalkanes (`CH3Br`, `C2H5Br`, `C4H9Br`) with nucleophiles/bases (`NaOH`, `H2O`, `NaCN`, `NH3`) into 1-step $S_N2$ backside attack with Walden inversion, 2-step $S_N1$ solvolysis via a planar carbocation, or E2 anti-periplanar elimination.
+
+---
+
 ### N. 3D Acid-Base Titration & Live pH Curve (`sdl_titration.c`)
 * **Interactive Virtual Titration Lab:** Launch via **3D Simulation → 3D Acid-Base Titration & pH Curve...** or run `titrate` (`titrate hcl`, `titrate ch3cooh`, `titrate h2so4`, `titrate nh3`) in the console.
 * **3D Burette, Magnetic Stirrer & Real-Time pH Curve:** Animates a graduated 3D burette with rotating stopcock, falling titrant droplets, a spinning magnetic stir bar inside the Erlenmeyer flask, dynamic indicator color transitions (**Phenolphthalein** pH 8.2 or **Bromothymol Blue** pH 6.0–7.6 via **`Ctrl+I`**), 3D $	ext{H}_3	ext{O}^+$/$	ext{OH}^-$/$	ext{H}_2	ext{O}$ molecular clusters, and a synchronized titration curve ($0	ext{--}55	ext{ mL}$) marking the equivalence point.
@@ -110,6 +115,27 @@ eq 0$) vs. IR-inactive ($\Delta\mu = 0$) modes and the fingerprint region ($<150
 ### P. Usability Enhancements (`Home`/`F2` Reset & Dynamic `help` Card)
 * **Universal Camera Reset (`Home` or `F2`):** Pressing **`Home`** (or **`F2`**) instantly resets camera rotation and zoom across every 3D simulator as well as the main 3D molecule viewport.
 * **Dynamic Two-Column `help` / `commands` Overlay:** Typing `help` (or `commands` / `?`) in the bottom console opens an auto-sizing, word-wrapped quick-reference card summarizing all chemistry commands and keyboard shortcuts.
+
+### Q. 3D NMR Spectroscopy ($^1\text{H}$ & $^{13}\text{C}$, `sdl_nmr.c`)
+* **Interactive $^1\text{H}$-NMR ($0\text{--}12\text{ ppm}$) & $^{13}\text{C}$-NMR ($0\text{--}220\text{ ppm}$):** Toggle between proton and carbon spectra with **`Tab`**, showing chemical shifts ($\delta$), $n+1$ spin-spin splitting multiplets (singlet, doublet, triplet, quartet), stepwise integration curves, TMS reference ($0.0\text{ ppm}$), and real-time Larmor spin precession + FID signal.
+
+### R. 3D Mass Spectrometry & Fragmentation (`sdl_ms.c`)
+* **70 eV Electron Impact (EI-MS) & Real-Time 3D Bond Cleavage:** Simulates an incoming 70 eV electron beam ionizing the molecule and cleaving specific bonds in 3D for every $m/z$ peak—separating the glowing charged fragment cation (`+`) from the neutral radical fragment alongside a live $m/z$ intensity bar spectrum.
+
+### S. 3D Conformational Analysis (`sdl_conform.c`)
+* **C–C Torsion Rotation, Live Newman Projection & Cyclohexane Ring-Flip:** Rotates around the C2–C3 single bond (`ethane`, `propane`, `butane`, `dichloroethane`) with a synchronized 2D Newman projection and torsional energy curve ($\text{kJ/mol}$), or animates the full 3D cyclohexane/methylcyclohexane chair $\leftrightarrow$ half-chair $\leftrightarrow$ twist-boat ring-flip highlighting axial vs. equatorial 1,3-diaxial strain.
+
+### T. 3D Phase Diagram & State Changes (`sdl_phase.c`)
+* **3D Molecular Particle Box & Interactive $P/T$ Phase Diagram:** Visualizes real 3D molecules ($\text{H}_2\text{O}$, $\text{CO}_2$, $\text{N}_2$, $\text{C}_2\text{H}_5\text{OH}$) transitioning between crystalline **Solid**, flowing **Liquid**, high-energy **Gas**, and **Supercritical Fluid**, complete with triple point, critical point, and automatic temperature sweep (**`A`**).
+
+### U. 3D Radioactive Decay & Half-Life (`sdl_decay.c`)
+* **Nuclear Decay Modes ($\alpha$, $\beta^-$, $\beta^+$, $\gamma$) & Exponential Curve $N(t) = N_0(1/2)^{t/T_{1/2}}$:** Animates proton/neutron nuclei scaled by mass number $A$ emitting $\alpha$ ($^4\text{He}^{2+}$), $\beta^-$ ($e^-$), $\beta^+$ ($e^+$), or $\gamma$ photons in 3D while tracking parent vs. daughter percentages across $0\text{--}5\,T_{1/2}$.
+
+### V. Interactive Graph Clicking, Lab Quiz & Report Export (`sdl_labtools.c`)
+* **Direct Mouse Clicking on All Graphs & Spectra:** Click directly on peaks in IR, NMR, or MS, along the titration pH curve, conformational energy curve, $P/T$ phase diagram, or radioactive half-life curve to inspect any point immediately.
+* **Interactive Lab Challenge / Quiz Mode (`quiz`):** Built-in 8-topic chemistry quiz overlay with clickable multiple-choice options (`1`–`4`), instant explanations, and live score tracking.
+* **Markdown & CSV Lab Report Export (`report`):** Saves timestamped `.md` lab reports and `.csv` data tables into `Reports/` from any active simulation or loaded structure.
+
 
 
 ---
@@ -205,7 +231,7 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 1. Copy `Languages/english.lang` to e.g. `Languages/deutsch.lang`.
 2. Update line `0=` to the language name displayed in the menu (e.g., `0=Deutsch`).
-3. Translate the text after `=` on lines `1` through `249` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
+3. Translate the text after `=` on lines `1` through `319` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
 4. Restart RasMol—the new language will automatically appear under **Language** in the top menu bar.
 
 ---

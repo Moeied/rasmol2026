@@ -463,3 +463,24 @@ void DrawTitrationSimulator(void)
         }
     }
 }
+
+int HandleTitrationGraphClick( int mx, int my )
+{
+    int topY = MENU_H;
+    int botY = ShowConsole ? (YRange - CMD_H) : YRange;
+    int boxW = (int)(XRange * 0.36);
+    int boxH = botY - topY - 125;
+    int bx = XRange - boxW - 18;
+    int by = topY + 24;
+    int gx0 = bx + 44, gx1 = bx + boxW - 20;
+    int gy0 = by + boxH - 36, gy1 = by + 32;
+
+    if( mx < gx0 || mx > gx1 || my < gy1 - 12 || my > gy0 + 12 )
+        return 0;
+
+    TitrationVolAdded = ((double)(mx - gx0) / (double)(gx1 - gx0)) * 55.0;
+    if( TitrationVolAdded < 0.0 ) TitrationVolAdded = 0.0;
+    if( TitrationVolAdded > 55.0 ) TitrationVolAdded = 55.0;
+    TitrationPaused = 1;
+    return 1;
+}

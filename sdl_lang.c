@@ -57,7 +57,7 @@ MenuCategory Menus[NUM_MENUS] = {
         { "Shadows",           "set shadows on" },
         { "Stereo",            "stereo" }
     }},
-    { "3D Simulation", 338, 110, 8, {
+    { "3D Simulation", 338, 110, 15, {
         { "Reaction 3D...",    "__REACTION_3D__" },
         { "Predict 3D...",     "__PREDICT_3D__" },
         { "Enzyme 3D...",      "__ENZYME_3D__" },
@@ -65,7 +65,14 @@ MenuCategory Menus[NUM_MENUS] = {
         { "Electrochem 3D...", "__ELECTRO_3D__" },
         { "Crystal 3D...",     "__CRYSTAL_3D__" },
         { "Titration 3D...",   "__TITRATION_3D__" },
-        { "IR Spectrum 3D...", "__IRSPEC_3D__" }
+        { "IR Spectrum 3D...", "__IRSPEC_3D__" },
+        { "NMR 3D (1H/13C)...", "__NMR_3D__" },
+        { "Mass Spec 3D...",    "__MS_3D__" },
+        { "Conformation 3D...", "__CONFORM_3D__" },
+        { "Phase Diagram 3D...", "__PHASE_3D__" },
+        { "Radioactive 3D...",   "__DECAY_3D__" },
+        { "Lab Quiz...",         "__LAB_QUIZ__" },
+        { "Export Report...",    "__EXPORT_REPORT__" }
     }},
     { "Console", 452, 82, 2, {
         { "Toggle Bar",  "__TOGGLE_CMD__" },
@@ -150,6 +157,13 @@ void RebuildMenuLabels(void)
     Menus[4].items[5].label = TR(173);
     Menus[4].items[6].label = TR(216);
     Menus[4].items[7].label = TR(228);
+    Menus[4].items[8].label = TR(250);
+    Menus[4].items[9].label = TR(262);
+    Menus[4].items[10].label = TR(273);
+    Menus[4].items[11].label = TR(285);
+    Menus[4].items[12].label = TR(298);
+    Menus[4].items[13].label = TR(310);
+    Menus[4].items[14].label = TR(311);
 
     Menus[5].title = TR(32);
     Menus[5].items[0].label = TR(33);

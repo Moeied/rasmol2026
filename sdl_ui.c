@@ -2,6 +2,68 @@
 #include <string.h>
 #include <stdio.h>
 #include "sdl_gui.h"
+extern int LabQuizActive;
+void ToggleLabQuiz(void);
+void DrawLabQuizOverlay(void);
+void ExportLabReportFiles(void);
+
+extern int DecayViewActive;
+extern double DecayTime;
+extern double DecayZoom;
+extern double DecayRotX;
+extern double DecayRotY;
+extern int DecayPaused;
+extern double DecayHalfLivesElapsed;
+int StartDecaySimulation( const char *arg );
+void OpenDecayDialog(void);
+void DrawDecaySimulator(void);
+
+extern int PhaseViewActive;
+extern double PhaseTime;
+extern double PhaseZoom;
+extern double PhaseRotX;
+extern double PhaseRotY;
+extern int PhasePaused;
+extern double PhaseTempC;
+extern double PhasePressAtm;
+int StartPhaseSimulation( const char *arg );
+void OpenPhaseDialog(void);
+void DrawPhaseSimulator(void);
+void JumpPhaseSpecialPoint(void);
+
+extern int ConformViewActive;
+extern double ConformAngleDeg;
+extern double ConformZoom;
+extern double ConformRotX;
+extern double ConformRotY;
+extern int ConformPaused;
+int StartConformSimulation( const char *arg );
+void OpenConformDialog(void);
+void DrawConformSimulator(void);
+
+extern int MSViewActive;
+extern double MSPhase;
+extern double MSZoom;
+extern double MSRotX;
+extern double MSRotY;
+extern int MSPaused;
+extern int MSSelectedPeak;
+int StartMSSimulation( const char *arg );
+void OpenMSDialog(void);
+void DrawMSSimulator(void);
+
+extern int NMRViewActive;
+extern double NMRPhase;
+extern double NMRZoom;
+extern double NMRRotX;
+extern double NMRRotY;
+extern int NMRPaused;
+extern int NMRSelectedPeak;
+extern int NMRCarbonMode;
+int StartNMRSimulation( const char *arg );
+void OpenNMRDialog(void);
+void DrawNMRSimulator(void);
+
 extern int IRSpecViewActive;
 extern double IRSpecPhase;
 extern double IRSpecZoom;
@@ -316,6 +378,11 @@ void ResetAll3DViews(void)
     CrystalViewActive = 0;
     TitrationViewActive = 0;
     IRSpecViewActive = 0;
+    NMRViewActive = 0;
+    MSViewActive = 0;
+    ConformViewActive = 0;
+    PhaseViewActive = 0;
+    DecayViewActive = 0;
 }
 
 void RunRasMolCmd( const char *cmd )
@@ -403,6 +470,103 @@ void RunRasMolCmd( const char *cmd )
     {   AddHistory( cmd );
         ShowCommandHelpOverlay = !ShowCommandHelpOverlay;
         snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(239) );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__LAB_QUIZ__") || !strcasecmp(cmd, "quiz") || !strcasecmp(cmd, "challenge") )
+    {   AddHistory( cmd );
+        ToggleLabQuiz();
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__EXPORT_REPORT__") || !strcasecmp(cmd, "report") || !strcasecmp(cmd, "export") )
+    {   AddHistory( cmd );
+        ExportLabReportFiles();
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__DECAY_3D__") )
+    {   ResetAll3DViews();
+        OpenDecayDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "decay") || !strcasecmp(cmd, "halflife") )
+    {   AddHistory( cmd );
+        StartDecaySimulation( "u238" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "decay ", 6) )
+    {   AddHistory( cmd );
+        StartDecaySimulation( cmd + 6 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__PHASE_3D__") )
+    {   ResetAll3DViews();
+        OpenPhaseDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "phase") )
+    {   AddHistory( cmd );
+        StartPhaseSimulation( "h2o" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "phase ", 6) )
+    {   AddHistory( cmd );
+        StartPhaseSimulation( cmd + 6 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__CONFORM_3D__") )
+    {   ResetAll3DViews();
+        OpenConformDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "conform") || !strcasecmp(cmd, "newman") || !strcasecmp(cmd, "chair") )
+    {   AddHistory( cmd );
+        StartConformSimulation( !strcasecmp(cmd, "chair") ? "cyclohexane" : "butane" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "conform ", 8) )
+    {   AddHistory( cmd );
+        StartConformSimulation( cmd + 8 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__MS_3D__") )
+    {   ResetAll3DViews();
+        OpenMSDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "ms") || !strcasecmp(cmd, "mass") )
+    {   AddHistory( cmd );
+        StartMSSimulation( "ethanol" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "ms ", 3) )
+    {   AddHistory( cmd );
+        StartMSSimulation( cmd + 3 );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__NMR_3D__") )
+    {   ResetAll3DViews();
+        OpenNMRDialog();
+        return;
+    }
+    if( !strcasecmp(cmd, "nmr") )
+    {   AddHistory( cmd );
+        StartNMRSimulation( "ethanol" );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "nmr ", 4) )
+    {   AddHistory( cmd );
+        StartNMRSimulation( cmd + 4 );
         TransferImage();
         return;
     }
@@ -772,7 +936,7 @@ static int IsMenuItemEnabled( int menuIdx, int itemIdx )
 {
     int inSpecialView = (AtomViewActive || NucleusViewActive || ReactionViewActive ||
                          EnzymeViewActive || OrbitalViewActive || ElectroViewActive ||
-                         CrystalViewActive || TitrationViewActive || IRSpecViewActive);
+                         CrystalViewActive || TitrationViewActive || IRSpecViewActive || NMRViewActive || MSViewActive || ConformViewActive || PhaseViewActive || DecayViewActive);
     const char *cmd = Menus[menuIdx].items[itemIdx].cmd;
 
     /* Display (1) og Colours (2) gjelder kun 3D-molekylvisning med innlastet molekyl */
@@ -837,7 +1001,17 @@ void DrawUI()
     Lut[0] = 0x00000000; Lut[1] = 0x00404040;
     Lut[2] = 0x00808080; Lut[3] = 0x00C4C4C4; Lut[4] = 0x00FFFFFF;
 
-    if( IRSpecViewActive )
+    if( DecayViewActive )
+    {   DrawDecaySimulator();
+    } else if( PhaseViewActive )
+    {   DrawPhaseSimulator();
+    } else if( ConformViewActive )
+    {   DrawConformSimulator();
+    } else if( MSViewActive )
+    {   DrawMSSimulator();
+    } else if( NMRViewActive )
+    {   DrawNMRSimulator();
+    } else if( IRSpecViewActive )
     {   DrawIRSpecSimulator();
     } else if( TitrationViewActive )
     {   DrawTitrationSimulator();
@@ -864,6 +1038,8 @@ void DrawUI()
         DrawMeasurementsOverlay();
         DrawMoleculeInfoPanel();
     }
+
+    if( LabQuizActive ) DrawLabQuizOverlay();
 
     /* Hurtigreferansekort for alle nye kjemikommandoer ('help' / 'commands') med dynamisk bredde og hoyde */
     if( ShowCommandHelpOverlay )

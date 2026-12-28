@@ -249,3 +249,73 @@
 247=[Home] Nullstill kamera   [Space] Pause   [+/-] Temp / Volum   [Ctrl+K] Katalysator
 248=Trykk [Esc] eller skriv 'help' pa nytt for a lukke denne oversikten
 249=Kamera nullstilt (Home)
+250=3D NMR-Spektroskopi (1H & 13C)...
+251=3D NMR-Spektroskopi & Kjemisk Skift (ppm)
+252=Velg molekyl for 1H / 13C NMR-analyse:
+253=Start 3D NMR-spektroskopi
+254=1H-NMR (0 - 12 ppm, n+1 splitting & integral)
+255=13C-NMR (0 - 220 ppm, karbon-skjelett)
+256=[Venstre/Hoyre] Bytt signal  [Tab] 1H / 13C  [Home] Nullstill  [Esc] Tilbake
+257=Kjemisk skift:
+258=Multiplisitet & Integral:
+259=Innlastet molekyl (PDB 1H/13C miljøer)
+260=Eller skriv inn valgfri formel (f.eks. CH3COOH, CH3CH2Cl, C6H5CH3, CH3CHO):
+261=Gul glod = Resonansatomer | Cyan = Naboprotoner (splitting)
+262=3D Massespektrometri (MS) & Fragmentering...
+263=3D Massespektrometri (70 eV EI-MS) & Bindingsbrudd
+264=Velg molekyl for massespektrometrisk fragmentering:
+265=Start 3D Massespektrometri
+266=70 eV Elektronstot (EI) | Gull = Kation (m/z) | Gra = Noytralt radikal
+267=[Venstre/Hoyre] Bytt m/z-topp  [Space] Pause  [Home] Nullstill  [Esc] Tilbake
+268=Valgt fragmention (m/z):
+269=Fragmenteringsmekanisme:
+270=Innlastet molekyl (PDB Peptid/Ligand MS-profil)
+271=Eller skriv inn valgfri formel (f.eks. CH3COOH, C4H10, CH3CH2Cl, C6H6):
+272=Molekylion (M+.) vs Basistopp (100%)
+273=3D Konformasjonsanalyse (Newman & Stol)...
+274=3D Konformasjonsanalyse: Torsjonsvinkel & Ring-Flip
+275=Velg molekyl for konformasjonsanalyse:
+276=Start 3D Konformasjonsanalyse
+277=Newman-projeksjon (Foran C2 vs Bak C3) & Torsjonsenergi
+278=Sykloheksan Ring-Flip: Rod = Aksial | Gronn = Ekvatorial
+279=[Venstre/Hoyre] Juster vinkel (15 deg)  [Tab] Anti/Gauche/Eclipsed  [Space] Pause  [Esc] Tilbake
+280=Torsjonsvinkel (phi):
+281=Konformasjon & Sterisk Energi:
+282=Sykloheksan (C6H12) - Stol <-> Vri-bat <-> Omklappet Stol
+283=Metylsykloheksan - Aksial vs Ekvatorial (1,3-diaxial hindring)
+284=Eller skriv inn egen C-C-substituert kjede (f.eks. C2H4Cl2, C4H10, C3H8, C2H6):
+285=3D Fasediagram & Tilstandsendringer...
+286=3D Fasediagram (P/T) & Molekylbevegelse
+287=Velg stoff for 3D fasediagram og tilstandsendring:
+288=Start 3D Fasediagram
+289=Fast stoff (Solid - Krystallgitter)
+290=Vaeske (Liquid - Fri stromning)
+291=Gass (Gas - Hoy kinetisk energi)
+292=Superkritisk vaeske (T > Tc, P > Pc)
+293=[+/-] Temp (T)  [PgUp/PgDn] Trykk (P)  [Tab] Trippel/Kritisk punkt  [Esc] Tilbake
+294=Vann (H2O) - Trippelpunkt (0.01 C, 0.006 atm) & Negativ smeltekurve
+295=Karbondioksid (CO2) - Sublimerer ved 1 atm, flytende over 5.1 atm
+296=Nitrogen (N2) - Kryogen koking (-195.8 C) & Kritisk punkt
+297=Etanol (C2H5OH) - Flyktig vaeske (Kokepunkt 78.4 C)
+298=3D Radioaktiv Nedbrytning & Halveringstid...
+299=3D Radioaktiv Nedbrytning (alpha, beta-, beta+, gamma) & Halveringstid
+300=Velg radioaktiv isotop og nedbrytningsmodus:
+301=Start 3D Radioaktiv Nedbrytning
+302=Uran-238 (238U -> 234Th + alpha) - Alfastraling (T1/2 = 4.47 mrd ar)
+303=Karbon-14 (14C -> 14N + beta-) - Betaminus & C14-datering (T1/2 = 5730 ar)
+304=Fluor-18 (18F -> 18O + beta+) - Positronemisjon / PET-skann (T1/2 = 109.8 min)
+305=Technetium-99m (99mTc -> 99Tc + gamma) - Gammastraling (T1/2 = 6.01 timer)
+306=Jod-131 (131I -> 131Xe + beta- + gamma) - Medisinsk isotop (T1/2 = 8.02 dager)
+307=[Venstre/Hoyre] Spol tid  [Tab] 1x/2x/3x T1/2  [Space] Pause  [Esc] Tilbake
+308=Kjernereaksjon:
+309=Gjenvaerende moderkjerner N(t):
+310=Lab-utfordring / Quiz-modus...
+311=Eksporter Lab-rapport (.md / .csv)...
+312=RasMol 2026 - Interaktiv Kjemi-Quiz & Lab-utfordring
+313=Poeng:
+314=Riktig!
+315=Feil - Riktig svar er:
+316=Klikk [1-4] for a svare | [Neste / Enter] Ny oppgave | [Esc] Lukk quiz
+317=Lab-rapport lagret i Reports/:
+318=Neste oppgave ->
+319=Lukk Quiz [X]

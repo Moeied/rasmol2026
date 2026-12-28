@@ -4,6 +4,9 @@
 #include <ctype.h>
 #include <math.h>
 #include "sdl_gui.h"
+static double PredictGasPressAtm = 1.0;
+static double PredictGasTempK = 298.15;
+static int PredictHasGasLaw = 0;
 extern int LookupElementInfo( const char *sym, const char **outSym, double *outEneg );
 extern const char *GetElementSymbolByZ( int z );
 extern double GetElementEnegByZ( int z );
@@ -157,6 +160,13 @@ static int ParseChemSpecies( const char *tok, ChemSpecies *sp )
         } else if( (*u == 'g' || *u == 'G') && !isalpha((unsigned char)u[1]) )
         {   sp->amountUnit = 1;
             sp->userAmount = val;
+            p = u + 1;
+        } else if( (*u == 'l' || *u == 'L') && !isalpha((unsigned char)u[1]) )
+        {   /* Volum i liter -> regn om til mol via n = P*V / (R*T) */
+            double nMols = (PredictGasPressAtm * val) / (0.082057 * PredictGasTempK);
+            sp->amountUnit = 2;
+            sp->userAmount = nMols;
+            PredictHasGasLaw = 1;
             p = u + 1;
         } else
         {   sp->coeff = (int)(val + 0.5);
@@ -385,6 +395,28 @@ int PredictAndSimulateReaction( const char *input )
     strncpy( buf, input, sizeof(buf) - 1 );
     buf[sizeof(buf) - 1] = '\0';
 
+    PredictGasPressAtm = 1.0;
+    PredictGasTempK = 298.15;
+    PredictHasGasLaw = 0;
+    {   char *atPos = strstr( buf, " at " );
+        if( !atPos ) atPos = strstr( buf, " AT " );
+        if( atPos )
+        {   const char *cond = atPos + 4;
+            *atPos = '\0';
+            while( *cond )
+            {   while( *cond && (isspace((unsigned char)*cond) || *cond == ',') ) cond++;
+                if( isdigit((unsigned char)*cond) )
+                {   double v = strtod( cond, (char **)&cond );
+                    while( *cond == ' ' ) cond++;
+                    if( !strncasecmp(cond, "atm", 3) ) { PredictGasPressAtm = v; PredictHasGasLaw = 1; cond += 3; }
+                    else if( !strncasecmp(cond, "kpa", 3) ) { PredictGasPressAtm = v / 101.325; PredictHasGasLaw = 1; cond += 3; }
+                    else if( *cond == 'K' || *cond == 'k' ) { PredictGasTempK = v; PredictHasGasLaw = 1; cond++; }
+                    else if( *cond == 'C' || *cond == 'c' ) { PredictGasTempK = v + 273.15; PredictHasGasLaw = 1; cond++; }
+                } else if( *cond ) cond++;
+            }
+        }
+    }
+
     /* Hvis brukeren allerede skrev '->', send rett til vanlig simulator uten prediksjon */
     arrow = strstr( buf, "->" );
     if( arrow )
@@ -443,7 +475,7 @@ int PredictAndSimulateReaction( const char *input )
             snprintf( PredictConditions, sizeof(PredictConditions), "25 C, 1 atm (Spontaneous covalent pairing)" );
             snprintf( PredictTimeEst, sizeof(PredictTimeEst), "< 1 ms (Instantaneous)" );
             snprintf( PredictMechanism, sizeof(PredictMechanism), "Covalent radical recombination" );
-            if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
+            if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( buf );
             PredictBannerActive = 1;
             return 1;
         } else if( r[0].numElems >= 2 )
@@ -455,7 +487,7 @@ int PredictAndSimulateReaction( const char *input )
             snprintf( PredictConditions, sizeof(PredictConditions), "Thermal decomposition (> 450 C) or Electrolysis" );
             snprintf( PredictTimeEst, sizeof(PredictTimeEst), "Seconds to minutes at high T" );
             snprintf( PredictMechanism, sizeof(PredictMechanism), "Endothermic bond cleavage" );
-            if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
+            if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( buf );
             PredictBannerActive = 1;
             return 1;
         }
@@ -499,9 +531,87 @@ int PredictAndSimulateReaction( const char *input )
             snprintf( PredictConditions, sizeof(PredictConditions), "Ignition spark / > 500 C, 1 atm O2 (Exothermic)" );
             snprintf( PredictTimeEst, sizeof(PredictTimeEst), "1 - 50 ms after ignition (Rapid combustion)" );
             snprintf( PredictMechanism, sizeof(PredictMechanism), "Free-radical chain oxidation" );
-            StartReactionFromEquation( simEq );
+            if( !StartReactionFromEquation( simEq ) ) StartReactionFromEquation( buf );
             PredictBannerActive = 1;
             return 1;
+        }
+
+        /* 3B-SN-E: Organiske substitusjons- og eliminasjonsmekanismer (SN1, SN2, E1, E2) */
+        {   int idxRX = -1, idxNuc = -1, halZ = 0;
+            for( i = 0; i < 2; i++ )
+            {   int nC = FindElemCountInSpecies(&r[i], 6);
+                int nH = FindElemCountInSpecies(&r[i], 1);
+                int nF = FindElemCountInSpecies(&r[i], 9);
+                int nCl = FindElemCountInSpecies(&r[i], 17);
+                int nBr = FindElemCountInSpecies(&r[i], 35);
+                int nI = FindElemCountInSpecies(&r[i], 53);
+                if( nC >= 1 && nH >= 1 && (nF + nCl + nBr + nI) == 1 && r[i].numElems == 3 )
+                {   idxRX = i;
+                    halZ = nF ? 9 : (nCl ? 17 : (nBr ? 35 : 53));
+                }
+            }
+            if( idxRX >= 0 )
+            {   idxNuc = 1 - idxRX;
+                int nC = FindElemCountInSpecies(&r[idxRX], 6);
+                int nH = FindElemCountInSpecies(&r[idxRX], 1);
+                int hasNa = (FindElemCountInSpecies(&r[idxNuc], 11) > 0 || FindElemCountInSpecies(&r[idxNuc], 19) > 0);
+                int hasOH = (FindElemCountInSpecies(&r[idxNuc], 8) > 0 && FindElemCountInSpecies(&r[idxNuc], 1) > 0);
+                int hasCN = (FindElemCountInSpecies(&r[idxNuc], 6) > 0 && FindElemCountInSpecies(&r[idxNuc], 7) > 0);
+                int hasNH3 = (FindElemCountInSpecies(&r[idxNuc], 7) > 0 && FindElemCountInSpecies(&r[idxNuc], 1) >= 3);
+                const char *halSym = GetElementSymbolByZ( halZ );
+                char alkFormula[32], prod1[48], prod2[48], simEq[160];
+
+                if( nC == 1 ) snprintf( alkFormula, sizeof(alkFormula), "CH3" );
+                else snprintf( alkFormula, sizeof(alkFormula), "C%dH%d", nC, nH );
+
+                if( nC >= 4 && hasOH && hasNa )
+                {   /* E2 Eliminasjon (sterisk hindret / tertiaer + sterk base NaOH/KOH -> alken + H2O + NaX) */
+                    snprintf( prod1, sizeof(prod1), "C%dH%d", nC, 2 * nC );
+                    snprintf( prod2, sizeof(prod2), "H2O + Na%s", halSym );
+                    snprintf( PredictEquation, sizeof(PredictEquation), "%s + %s -> %s + %s",
+                              r[idxRX].formulaOnly, r[idxNuc].formulaOnly, prod1, prod2 );
+                    snprintf( simEq, sizeof(simEq), "%s + NaOH -> %s + H2O + Na%s", r[idxRX].formulaOnly, prod1, halSym );
+                    ReactTempC = 75.0; ReactBaseEa = 68.0; ReactDeltaH = +42.0;
+                    snprintf( PredictConditions, sizeof(PredictConditions), "70 - 80 C, Alcoholic NaOH/KOH (Strong base)" );
+                    snprintf( PredictTimeEst, sizeof(PredictTimeEst), "1 - 10 min (1-step anti-periplanar E2)" );
+                    snprintf( PredictMechanism, sizeof(PredictMechanism), "E2 Bimolecular Elimination (Zaitsev alkene)" );
+                    if( !StartReactionFromEquation( simEq ) ) StartReactionFromEquation( input );
+                    PredictBannerActive = 1;
+                    return 1;
+                } else if( nC >= 4 && hasOH && !hasNa )
+                {   /* SN1 Solvolyse (tertiaer + svak nukleofil H2O -> R-OH + HX via plant karbokation R+) */
+                    snprintf( prod1, sizeof(prod1), "%sOH", alkFormula );
+                    snprintf( prod2, sizeof(prod2), "H%s", halSym );
+                    snprintf( PredictEquation, sizeof(PredictEquation), "%s + H2O -> %s + %s",
+                              r[idxRX].formulaOnly, prod1, prod2 );
+                    ReactTempC = 35.0; ReactBaseEa = 72.0; ReactDeltaH = -28.0;
+                    snprintf( PredictConditions, sizeof(PredictConditions), "25 - 40 C, Polar protic solvent (H2O)" );
+                    snprintf( PredictTimeEst, sizeof(PredictTimeEst), "Seconds to minutes (2-step via planar R+)" );
+                    snprintf( PredictMechanism, sizeof(PredictMechanism), "SN1 Unimolecular Substitution (Racemization)" );
+                    if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( buf );
+                    PredictBannerActive = 1;
+                    return 1;
+                } else if( hasOH || hasCN || hasNH3 )
+                {   /* SN2 Baksidesangrep med Walden-inversjon (primaer / metyl haloalkan) */
+                    if( hasCN )
+                        snprintf( prod1, sizeof(prod1), "%sCN", alkFormula );
+                    else if( hasNH3 )
+                        snprintf( prod1, sizeof(prod1), "%sNH2", alkFormula );
+                    else
+                        snprintf( prod1, sizeof(prod1), "%sOH", alkFormula );
+
+                    snprintf( prod2, sizeof(prod2), hasNa ? "Na%s" : (hasNH3 ? "H%s" : "%s"), halSym );
+                    snprintf( PredictEquation, sizeof(PredictEquation), "%s + %s -> %s + %s",
+                              r[idxRX].formulaOnly, r[idxNuc].formulaOnly, prod1, prod2 );
+                    ReactTempC = 30.0; ReactBaseEa = 54.0; ReactDeltaH = -65.0;
+                    snprintf( PredictConditions, sizeof(PredictConditions), "25 - 50 C, Polar aprotic solvent (DMSO / Acetone)" );
+                    snprintf( PredictTimeEst, sizeof(PredictTimeEst), "ms to seconds (1-step backside attack)" );
+                    snprintf( PredictMechanism, sizeof(PredictMechanism), "SN2 Backside Attack + Walden Inversion" );
+                    if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( buf );
+                    PredictBannerActive = 1;
+                    return 1;
+                }
+            }
         }
 
         /* 3B-Add: Organisk addisjon til umattet alkene/alkyn (CnH2n / CnH2n-2 + H2/X2/HX/H2O) */
@@ -577,7 +687,7 @@ int PredictAndSimulateReaction( const char *input )
                         snprintf( PredictMechanism, sizeof(PredictMechanism), "Catalytic addition across unsaturated C-C bond" );
                     }
 
-                    if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
+                    if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( buf );
                     PredictBannerActive = 1;
                     return 1;
                 }
@@ -601,7 +711,7 @@ int PredictAndSimulateReaction( const char *input )
                 snprintf( PredictConditions, sizeof(PredictConditions), "20 - 25 C, Aqueous solution (1 atm)" );
                 snprintf( PredictTimeEst, sizeof(PredictTimeEst), "~ 1 ns (Diffusion-controlled proton transfer)" );
                 snprintf( PredictMechanism, sizeof(PredictMechanism), "Acid-base neutralization (H+ + OH- -> H2O)" );
-                if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
+                if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( buf );
                 PredictBannerActive = 1;
                 return 1;
             }
@@ -668,7 +778,7 @@ int PredictAndSimulateReaction( const char *input )
                 snprintf( PredictConditions, sizeof(PredictConditions), "20 - 25 C, Aqueous solution (1 atm)" );
                 snprintf( PredictTimeEst, sizeof(PredictTimeEst), (chi2 - chi1 > 0.8) ? "Seconds (Rapid)" : "Minutes (Moderate)" );
                 snprintf( PredictMechanism, sizeof(PredictMechanism), "Single-displacement redox (%s oxidized)", GetElementSymbolByZ(zM1) );
-                if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
+                if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( buf );
                 PredictBannerActive = 1;
                 return 1;
             }
@@ -708,7 +818,7 @@ if( valB <= 0 ) valB = 1;
 int g = GcdInt( valA, valB );
 int subA = valB / g;
 int subB = valA / g;
-char prod[32];
+char prod[32], cleanSimEq[128] = "";
 double dChi = fabs( GetElementEnegByZ(zB) - GetElementEnegByZ(zA) );
 FormatFormula( zA, subA, zB, subB, prod, sizeof(prod) );
             {   int idxA = (r[0].elemZ[0] == zA) ? 0 : 1;
@@ -720,6 +830,30 @@ FormatFormula( zA, subA, zB, subB, prod, sizeof(prod) );
                     ComputeMassStoichiometry( &r[idxA], GetElementSymbolByZ(zA), subA,
                                               &r[idxB], GetElementSymbolByZ(zB), subB,
                                               1, prod, 0, "", &uA, &uB );
+                                snprintf( cleanSimEq, sizeof(cleanSimEq), "%d%s%s + %d%s%s -> 2%s",
+                          subA, GetElementSymbolByZ(zA), (subA == 2 ? "" : ""),
+                          subB, GetElementSymbolByZ(zB), (subB == 2 ? "" : ""),
+                          prod );
+                /* Bruk standard diatomiske formler hvis gass (N2, H2, O2, Cl2) */
+                {   const char *sA = GetElementSymbolByZ(zA);
+                    const char *sB = GetElementSymbolByZ(zB);
+                    int isDiaA = (zA == 1 || zA == 7 || zA == 8 || zA == 9 || zA == 17 || zA == 35 || zA == 53);
+                    int isDiaB = (zB == 1 || zB == 7 || zB == 8 || zB == 9 || zB == 17 || zB == 35 || zB == 53);
+                    if( isDiaA && isDiaB && subA == 1 && subB == 3 )
+                        snprintf( cleanSimEq, sizeof(cleanSimEq), "%s2 + 3%s2 -> 2%s", sA, sB, prod );
+                    else if( isDiaA && isDiaB && subA == 3 && subB == 1 )
+                        snprintf( cleanSimEq, sizeof(cleanSimEq), "3%s2 + %s2 -> 2%s", sA, sB, prod );
+                    else if( isDiaA && isDiaB && subA == 2 && subB == 1 )
+                        snprintf( cleanSimEq, sizeof(cleanSimEq), "2%s2 + %s2 -> 2%s", sA, sB, prod );
+                    else if( isDiaA && isDiaB && subA == 1 && subB == 2 )
+                        snprintf( cleanSimEq, sizeof(cleanSimEq), "%s2 + 2%s2 -> 2%s", sA, sB, prod );
+                    else if( isDiaA && isDiaB && subA == 1 && subB == 1 )
+                        snprintf( cleanSimEq, sizeof(cleanSimEq), "%s2 + %s2 -> 2%s", sA, sB, prod );
+                    else if( !isDiaA && isDiaB )
+                        snprintf( cleanSimEq, sizeof(cleanSimEq), "%d%s + %d%s2 -> 2%s", subA, sA, subB, sB, prod );
+                    else if( isDiaA && !isDiaB )
+                        snprintf( cleanSimEq, sizeof(cleanSimEq), "%d%s2 + %d%s -> 2%s", subA, sA, subB, sB, prod );
+                }
                 BuildLimitingReactionEquation( uA, GetElementSymbolByZ(zA), subA,
                                                uB, GetElementSymbolByZ(zB), subB,
                                                1, prod, 0, "",
@@ -743,7 +877,7 @@ snprintf( PredictMechanism, sizeof(PredictMechanism), "Catalytic covalent synthe
 snprintf( PredictTimeEst, sizeof(PredictTimeEst), "1 - 100 ms (Covalent bond formation)" );
 snprintf( PredictMechanism, sizeof(PredictMechanism), "Covalent electron-pair sharing (dChi = %.2f)", dChi );
 }
-if( !StartReactionFromEquation( PredictEquation ) ) StartReactionFromEquation( input );
+if( !StartReactionFromEquation( cleanSimEq ) ) StartReactionFromEquation( PredictEquation );
 PredictBannerActive = 1;
 if( PredictYieldLine[0] != '\0' )
     snprintf( CmdStatus, sizeof(CmdStatus), "%s  |  %s", PredictEquation, PredictYieldLine );

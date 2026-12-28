@@ -833,6 +833,256 @@ def run_ir_builder(lang):
 
     root.mainloop()
 
+
+def run_nmr_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 251, "3D NMR Spectroscopy & Chemical Shift (ppm)"))
+    root.geometry("600x420")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="ethanol")
+
+    tk.Label(
+        root,
+        text=tr(lang, 252, "Choose molecule for 1H / 13C NMR analysis:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        ("Ethanol (CH3CH2OH) - Quartet (2H), Singlet (1H), Triplet (3H)", "ethanol"),
+        ("Ethyl Acetate (CH3COOCH2CH3) - Quartet, Singlet & Triplet", "ethyl_acetate"),
+        ("Bromoethane (CH3CH2Br) - Inductive Deshielding", "bromoethane"),
+        ("Benzene (C6H6) - Aromatic Ring Current (7.34 ppm Singlet)", "benzene"),
+        (tr(lang, 259, "Loaded Molecule (PDB 1H/13C Environments)"), "pdb"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=4)
+
+    custom_var = tk.StringVar(value="")
+    cf = tk.Frame(root, bg="#0f172a")
+    cf.pack(fill="x", padx=24, pady=(8, 2))
+    tk.Label(cf, text=tr(lang, 260, "Or enter any chemical formula (e.g. CH3COOH, CH3CH2Cl, C6H5CH3, CH3CHO):"),
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    entry = tk.Entry(cf, textvariable=custom_var, bg="#1e293b", fg="#38bdf8",
+                     insertbackground="#ffffff", font=("Monospace", 10))
+    entry.pack(fill="x", pady=3)
+
+    def submit():
+        val = custom_var.get().strip()
+        print(val if val else choice_var.get())
+        root.destroy()
+
+    entry.bind("<Return>", lambda e: submit())
+
+    tk.Button(
+        root, text=tr(lang, 253, "Start 3D NMR Spectroscopy"), command=submit,
+        bg="#059669", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=14)
+
+    root.mainloop()
+
+
+def run_ms_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 263, "3D Mass Spectrometry (70 eV EI-MS) & Bond Cleavage"))
+    root.geometry("600x420")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="ethanol")
+
+    tk.Label(
+        root,
+        text=tr(lang, 264, "Choose molecule for mass spectrometric fragmentation:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        ("Ethanol (C2H5OH, M=46) - Oxocarbenium Base Peak (m/z 31)", "ethanol"),
+        ("Toluene (C7H8, M=92) - Tropylium Cation Base Peak (m/z 91)", "toluene"),
+        ("Acetone (CH3COCH3, M=58) - Acylium Ion Base Peak (m/z 43)", "acetone"),
+        ("Pentane (C5H12, M=72) - Alkane Chain Cleavage (m/z 43, 29)", "pentane"),
+        (tr(lang, 270, "Loaded Molecule (PDB Peptide/Ligand MS Profile)"), "pdb"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=4)
+
+    custom_var = tk.StringVar(value="")
+    cf = tk.Frame(root, bg="#0f172a")
+    cf.pack(fill="x", padx=24, pady=(8, 2))
+    tk.Label(cf, text=tr(lang, 271, "Or enter any chemical formula (e.g. CH3COOH, C4H10, CH3CH2Cl, C6H6):"),
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    entry = tk.Entry(cf, textvariable=custom_var, bg="#1e293b", fg="#38bdf8",
+                     insertbackground="#ffffff", font=("Monospace", 10))
+    entry.pack(fill="x", pady=3)
+
+    def submit():
+        val = custom_var.get().strip()
+        print(val if val else choice_var.get())
+        root.destroy()
+
+    entry.bind("<Return>", lambda e: submit())
+
+    tk.Button(
+        root, text=tr(lang, 265, "Start 3D Mass Spectrometry"), command=submit,
+        bg="#d97706", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=14)
+
+    root.mainloop()
+
+
+def run_conform_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 274, "3D Conformational Analysis: Torsion Angle & Ring-Flip"))
+    root.geometry("610x420")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="butane")
+
+    tk.Label(
+        root,
+        text=tr(lang, 275, "Choose molecule for conformational analysis:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        ("Butane (CH3-CH2-CH2-CH3) - Anti, Gauche & Syn-Periplanar", "butane"),
+        ("Ethane (CH3-CH3) - Staggered vs Eclipsed (12.1 kJ/mol)", "ethane"),
+        ("1,2-Dichloroethane (ClCH2-CH2Cl) - Steric & Dipole Barrier", "dichloroethane"),
+        (tr(lang, 282, "Cyclohexane (C6H12) - Chair <-> Twist-Boat <-> Flipped Chair"), "cyclohexane"),
+        (tr(lang, 283, "Methylcyclohexane - Axial vs Equatorial (1,3-Diaxial Strain)"), "methylcyclohexane"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=4)
+
+    custom_var = tk.StringVar(value="")
+    cf = tk.Frame(root, bg="#0f172a")
+    cf.pack(fill="x", padx=24, pady=(8, 2))
+    tk.Label(cf, text=tr(lang, 284, "Or enter custom C-C substituted chain (e.g. C2H4Cl2, C4H10, C3H8, C2H6):"),
+             bg="#0f172a", fg="#94a3b8", font=("Sans", 9)).pack(anchor="w")
+    entry = tk.Entry(cf, textvariable=custom_var, bg="#1e293b", fg="#38bdf8",
+                     insertbackground="#ffffff", font=("Monospace", 10))
+    entry.pack(fill="x", pady=3)
+
+    def submit():
+        val = custom_var.get().strip()
+        print(val if val else choice_var.get())
+        root.destroy()
+
+    entry.bind("<Return>", lambda e: submit())
+
+    tk.Button(
+        root, text=tr(lang, 276, "Start 3D Conformational Analysis"), command=submit,
+        bg="#0284c7", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=14)
+
+    root.mainloop()
+
+
+def run_phase_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 286, "3D Phase Diagram (P/T) & Molecular Motion"))
+    root.geometry("610x340")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="h2o")
+
+    tk.Label(
+        root,
+        text=tr(lang, 287, "Choose substance for 3D phase diagram & state transitions:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        (tr(lang, 294, "Water (H2O) - Triple Point (0.01 C, 0.006 atm) & Negative Melting Slope"), "h2o"),
+        (tr(lang, 295, "Carbon Dioxide (CO2) - Sublimes at 1 atm, Liquid above 5.1 atm"), "co2"),
+        (tr(lang, 296, "Nitrogen (N2) - Cryogenic Boiling (-195.8 C) & Critical Point"), "n2"),
+        (tr(lang, 297, "Ethanol (C2H5OH) - Volatile Liquid (Boiling Point 78.4 C)"), "ethanol"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=5)
+
+    def submit():
+        print(choice_var.get())
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 288, "Start 3D Phase Diagram"), command=submit,
+        bg="#0284c7", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=16)
+
+    root.mainloop()
+
+
+def run_decay_builder(lang):
+    root = tk.Tk()
+    root.title(tr(lang, 299, "3D Radioactive Decay (alpha, beta-, beta+, gamma) & Half-Life"))
+    root.geometry("620x360")
+    root.configure(bg="#0f172a")
+    root.attributes("-topmost", True)
+
+    choice_var = tk.StringVar(value="u238")
+
+    tk.Label(
+        root,
+        text=tr(lang, 300, "Choose radioactive isotope and decay mode:"),
+        bg="#0f172a", fg="#f8fafc", font=("Sans", 11, "bold")
+    ).pack(pady=(14, 8), padx=16, anchor="w")
+
+    options = [
+        (tr(lang, 302, "Uranium-238 (238U -> 234Th + alpha) - Alpha Decay (T1/2 = 4.47 Gyr)"), "u238"),
+        (tr(lang, 303, "Carbon-14 (14C -> 14N + beta-) - Beta-Minus & Radiocarbon Dating (T1/2 = 5730 yr)"), "c14"),
+        (tr(lang, 304, "Fluorine-18 (18F -> 18O + beta+) - Positron Emission / PET Scan (T1/2 = 109.8 min)"), "f18"),
+        (tr(lang, 305, "Technetium-99m (99mTc -> 99Tc + gamma) - Gamma Emission (T1/2 = 6.01 hr)"), "tc99m"),
+        (tr(lang, 306, "Iodine-131 (131I -> 131Xe + beta- + gamma) - Medical Isotope (T1/2 = 8.02 days)"), "i131"),
+    ]
+
+    for label, val in options:
+        tk.Radiobutton(
+            root, text=label, variable=choice_var, value=val,
+            bg="#0f172a", fg="#e2e8f0", selectcolor="#1e293b",
+            activebackground="#0f172a", activeforeground="#38bdf8",
+            font=("Sans", 10)
+        ).pack(anchor="w", padx=24, pady=4)
+
+    def submit():
+        print(choice_var.get())
+        root.destroy()
+
+    tk.Button(
+        root, text=tr(lang, 301, "Start 3D Radioactive Decay"), command=submit,
+        bg="#dc2626", fg="#ffffff", font=("Sans", 11, "bold"), pady=8
+    ).pack(fill="x", padx=16, pady=16)
+
+    root.mainloop()
+
 if __name__ == "__main__":
     lang_file = "english.lang"
     if "--lang" in sys.argv:
@@ -864,6 +1114,16 @@ if __name__ == "__main__":
         run_titration_builder(lang_dict)
     elif "--ir-builder" in sys.argv:
         run_ir_builder(lang_dict)
+    elif "--nmr-builder" in sys.argv:
+        run_nmr_builder(lang_dict)
+    elif "--ms-builder" in sys.argv:
+        run_ms_builder(lang_dict)
+    elif "--conform-builder" in sys.argv:
+        run_conform_builder(lang_dict)
+    elif "--phase-builder" in sys.argv:
+        run_phase_builder(lang_dict)
+    elif "--decay-builder" in sys.argv:
+        run_decay_builder(lang_dict)
     else:
         topics = parse_rasmol_hlp(find_help_file(), lang_dict)
         root = tk.Tk()

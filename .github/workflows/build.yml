@@ -29,7 +29,7 @@ jobs:
 
       - name: Package Linux release archive
         run: |
-          mkdir -p dist/RasMol-2026-Linux-x86_64/Molecules
+          mkdir -p dist/RasMol-2026-Linux-x86_64/Molecules dist/RasMol-2026-Linux-x86_64/Reports
           cp rasmol rasmol_help.py rasmol.hlp 4HHB.pdb README.md dist/RasMol-2026-Linux-x86_64/
           cp -r Languages dist/RasMol-2026-Linux-x86_64/
           chmod +x dist/RasMol-2026-Linux-x86_64/rasmol dist/RasMol-2026-Linux-x86_64/rasmol_help.py
@@ -69,7 +69,7 @@ jobs:
 
       - name: Package Windows release archive
         run: |
-          mkdir -p dist/RasMol-2026-Windows-x64/Molecules
+          mkdir -p dist/RasMol-2026-Windows-x64/Molecules dist/RasMol-2026-Windows-x64/Reports
           cp rasmol.exe rasmol_help.py rasmol.hlp 4HHB.pdb README.md dist/RasMol-2026-Windows-x64/
           cp -r Languages dist/RasMol-2026-Windows-x64/
           cp /ucrt64/bin/SDL2.dll dist/RasMol-2026-Windows-x64/

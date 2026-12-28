@@ -572,6 +572,7 @@ int StartReactionFromEquation( const char *eq )
             {   while( isdigit((unsigned char)*cp) || *cp == '.' || *cp == ',' ) cp++;
                 if( (*cp == 'g' || *cp == 'G') && !isalpha((unsigned char)cp[1]) ) cp++;
                 else if( !strncasecmp(cp, "mol", 3) && !isalpha((unsigned char)cp[3]) ) cp += 3;
+                else if( (*cp == 'l' || *cp == 'L') && !isalpha((unsigned char)cp[1]) ) cp++;
                 while( *cp == ' ' ) cp++;
             }
             if( *cp ) cleanLeft[cj++] = *cp++;

@@ -6,6 +6,79 @@
 
 #define GRAPHICS
 #include "sdl_gui.h"
+extern int LabQuizActive;
+int HandleLabQuizClick( int mx, int my );
+void AnswerLabQuiz( int optIdx );
+void NextLabQuizQuestion(void);
+
+int HandleIRGraphClick( int mx, int my );
+int HandleNMRGraphClick( int mx, int my );
+int HandleMSGraphClick( int mx, int my );
+int HandleTitrationGraphClick( int mx, int my );
+int HandleConformGraphClick( int mx, int my );
+int HandlePhaseGraphClick( int mx, int my );
+int HandleDecayGraphClick( int mx, int my );
+
+extern int DecayViewActive;
+extern double DecayTime;
+extern double DecayZoom;
+extern double DecayRotX;
+extern double DecayRotY;
+extern int DecayPaused;
+extern double DecayHalfLivesElapsed;
+int StartDecaySimulation( const char *arg );
+void OpenDecayDialog(void);
+void DrawDecaySimulator(void);
+
+extern int PhaseViewActive;
+extern double PhaseTime;
+extern double PhaseZoom;
+extern double PhaseRotX;
+extern double PhaseRotY;
+extern int PhasePaused;
+extern double PhaseTempC;
+extern double PhasePressAtm;
+extern int PhaseAutoSweep;
+int StartPhaseSimulation( const char *arg );
+void OpenPhaseDialog(void);
+void DrawPhaseSimulator(void);
+void JumpPhaseSpecialPoint(void);
+
+void StepPhaseParticles( double dt );
+
+extern int ConformViewActive;
+extern double ConformAngleDeg;
+extern double ConformZoom;
+extern double ConformRotX;
+extern double ConformRotY;
+extern int ConformPaused;
+int StartConformSimulation( const char *arg );
+void OpenConformDialog(void);
+void DrawConformSimulator(void);
+
+extern int MSViewActive;
+extern double MSPhase;
+extern double MSZoom;
+extern double MSRotX;
+extern double MSRotY;
+extern int MSPaused;
+extern int MSSelectedPeak;
+int StartMSSimulation( const char *arg );
+void OpenMSDialog(void);
+void DrawMSSimulator(void);
+
+extern int NMRViewActive;
+extern double NMRPhase;
+extern double NMRZoom;
+extern double NMRRotX;
+extern double NMRRotY;
+extern int NMRPaused;
+extern int NMRSelectedPeak;
+extern int NMRCarbonMode;
+int StartNMRSimulation( const char *arg );
+void OpenNMRDialog(void);
+void DrawNMRSimulator(void);
+
 extern int ShowCommandHelpOverlay;
 extern int IRSpecViewActive;
 extern double IRSpecPhase;
@@ -218,6 +291,11 @@ void ResizeGuiWindow( int x, int y )
 static int HeldButton;
 static void ExitSpecial3DView(void)
 {
+    DecayViewActive = 0;
+    PhaseViewActive = 0;
+    ConformViewActive = 0;
+    MSViewActive = 0;
+    NMRViewActive = 0;
     IRSpecViewActive = 0;
     TitrationViewActive = 0;
     CrystalViewActive = 0;
@@ -282,6 +360,23 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_KEYDOWN):
+            if( LabQuizActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   LabQuizActive = 0;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_RETURN || event->key.keysym.sym == SDLK_KP_ENTER )
+                {   NextLabQuizQuestion();
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym >= SDLK_1 && event->key.keysym.sym <= SDLK_4 )
+                {   AnswerLabQuiz( event->key.keysym.sym - SDLK_1 );
+                    TransferImage();
+                    break;
+                }
+            }
             if( ShowCommandHelpOverlay &&
                 (event->key.keysym.sym == SDLK_ESCAPE || event->key.keysym.sym == SDLK_RETURN || event->key.keysym.sym == SDLK_KP_ENTER) )
             {   ShowCommandHelpOverlay = 0;
@@ -289,7 +384,17 @@ static void ProcessEvent( event )
                 break;
             }
             if( event->key.keysym.sym == SDLK_HOME || event->key.keysym.sym == SDLK_F2 )
-            {   if( IRSpecViewActive )
+            {   if( DecayViewActive )
+                {   DecayZoom = 1.0; DecayRotX = 0.25; DecayRotY = 0.35;
+                } else if( PhaseViewActive )
+                {   PhaseZoom = 1.0; PhaseRotX = 0.25; PhaseRotY = 0.35;
+                } else if( ConformViewActive )
+                {   ConformZoom = 1.0; ConformRotX = 0.25; ConformRotY = 0.35;
+                } else if( MSViewActive )
+                {   MSZoom = 1.0; MSRotX = 0.22; MSRotY = 0.0;
+                } else if( NMRViewActive )
+                {   NMRZoom = 1.0; NMRRotX = 0.22; NMRRotY = 0.0;
+                } else if( IRSpecViewActive )
                 {   IRSpecZoom = 1.0; IRSpecRotX = 0.22; IRSpecRotY = 0.0;
                 } else if( TitrationViewActive )
                 {   TitrationZoom = 1.0; TitrationRotX = 0.18; TitrationRotY = 0.0;
@@ -309,6 +414,170 @@ static void ProcessEvent( event )
                 snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(249) );
                 TransferImage();
                 break;
+            }
+            if( DecayViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0' || *CmdInput == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   *CmdInput = '\0';
+                    DecayPaused = !DecayPaused;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_TAB )
+                {   DecayHalfLivesElapsed = floor(DecayHalfLivesElapsed) + 1.0;
+                    if( DecayHalfLivesElapsed > 4.0 ) DecayHalfLivesElapsed = 0.0;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_RIGHT )
+                {   DecayHalfLivesElapsed += 0.25;
+                    if( DecayHalfLivesElapsed > 5.0 ) DecayHalfLivesElapsed = 5.0;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_LEFT )
+                {   DecayHalfLivesElapsed -= 0.25;
+                    if( DecayHalfLivesElapsed < 0.0 ) DecayHalfLivesElapsed = 0.0;
+                    TransferImage();
+                    break;
+                }
+            }
+            if( PhaseViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0' || *CmdInput == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   *CmdInput = '\0';
+                    PhasePaused = !PhasePaused;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_a )
+                {   PhaseAutoSweep = !PhaseAutoSweep;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_TAB )
+                {   PhaseAutoSweep = 0;
+                    JumpPhaseSpecialPoint();
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') &&
+                    (event->key.keysym.sym == SDLK_PLUS || event->key.keysym.sym == SDLK_EQUALS || event->key.keysym.sym == SDLK_KP_PLUS || event->key.keysym.sym == SDLK_UP) )
+                {   PhaseTempC += 12.0;
+                    if( PhaseTempC > 450.0 ) PhaseTempC = 450.0;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') &&
+                    (event->key.keysym.sym == SDLK_MINUS || event->key.keysym.sym == SDLK_KP_MINUS || event->key.keysym.sym == SDLK_DOWN) )
+                {   PhaseTempC -= 12.0;
+                    if( PhaseTempC < -240.0 ) PhaseTempC = -240.0;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_PAGEUP )
+                {   PhasePressAtm *= 1.45;
+                    if( PhasePressAtm > 320.0 ) PhasePressAtm = 320.0;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_PAGEDOWN )
+                {   PhasePressAtm *= 0.68;
+                    if( PhasePressAtm < 0.0001 ) PhasePressAtm = 0.0001;
+                    TransferImage();
+                    break;
+                }
+            }
+            if( ConformViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0' || *CmdInput == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   *CmdInput = '\0';
+                    ConformPaused = !ConformPaused;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_TAB )
+                {   ConformPaused = 1;
+                    if( ConformAngleDeg < 50.0 ) ConformAngleDeg = 60.0;
+                    else if( ConformAngleDeg < 110.0 ) ConformAngleDeg = 120.0;
+                    else if( ConformAngleDeg < 170.0 ) ConformAngleDeg = 180.0;
+                    else ConformAngleDeg = 0.0;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_RIGHT )
+                {   ConformPaused = 1;
+                    ConformAngleDeg += 15.0;
+                    if( ConformAngleDeg >= 360.0 ) ConformAngleDeg -= 360.0;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_LEFT )
+                {   ConformPaused = 1;
+                    ConformAngleDeg -= 15.0;
+                    if( ConformAngleDeg < 0.0 ) ConformAngleDeg += 360.0;
+                    TransferImage();
+                    break;
+                }
+            }
+            if( MSViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0' || *CmdInput == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   *CmdInput = '\0';
+                    MSPaused = !MSPaused;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_RIGHT )
+                {   MSSelectedPeak++;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_LEFT )
+                {   MSSelectedPeak = (MSSelectedPeak > 0) ? (MSSelectedPeak - 1) : 7;
+                    TransferImage();
+                    break;
+                }
+            }
+            if( NMRViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0' || *CmdInput == ' ') && event->key.keysym.sym == SDLK_SPACE )
+                {   *CmdInput = '\0';
+                    NMRPaused = !NMRPaused;
+                    TransferImage();
+                    break;
+                }
+                if( event->key.keysym.sym == SDLK_TAB )
+                {   NMRCarbonMode = !NMRCarbonMode;
+                    NMRSelectedPeak = 0;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_RIGHT )
+                {   NMRSelectedPeak++;
+                    TransferImage();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && event->key.keysym.sym == SDLK_LEFT )
+                {   NMRSelectedPeak = (NMRSelectedPeak > 0) ? (NMRSelectedPeak - 1) : 7;
+                    TransferImage();
+                    break;
+                }
             }
             if( IRSpecViewActive )
             {   if( event->key.keysym.sym == SDLK_ESCAPE )
@@ -570,6 +839,51 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
+            if( DecayViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                DecayZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( DecayZoom < 0.35 ) DecayZoom = 0.35;
+                if( DecayZoom > 4.00 ) DecayZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( PhaseViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                PhaseZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( PhaseZoom < 0.35 ) PhaseZoom = 0.35;
+                if( PhaseZoom > 4.00 ) PhaseZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( ConformViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                ConformZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( ConformZoom < 0.35 ) ConformZoom = 0.35;
+                if( ConformZoom > 4.00 ) ConformZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( MSViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                MSZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( MSZoom < 0.35 ) MSZoom = 0.35;
+                if( MSZoom > 4.00 ) MSZoom = 4.00;
+                TransferImage();
+                break;
+            }
+            if( NMRViewActive && event->wheel.y != 0 )
+            {   int wy = event->wheel.y;
+                if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
+                NMRZoom *= (wy > 0) ? 1.12 : 0.89;
+                if( NMRZoom < 0.35 ) NMRZoom = 0.35;
+                if( NMRZoom > 4.00 ) NMRZoom = 4.00;
+                TransferImage();
+                break;
+            }
             if( IRSpecViewActive && event->wheel.y != 0 )
             {   int wy = event->wheel.y;
                 if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
@@ -651,9 +965,32 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_MOUSEBUTTONDOWN):
+            if( LabQuizActive && event->button.button == SDL_BUTTON_LEFT && ActiveMenu == -1 )
+            {   if( HandleLabQuizClick(event->button.x, event->button.y) )
+                {   InitX = InitY = -100;
+                    TransferImage();
+                    break;
+                }
+            }
             if( HandleUIClick(event->button.x, event->button.y) )
             {   InitX = InitY = -100;
                 break;
+            }
+            if( event->button.button == SDL_BUTTON_LEFT && ActiveMenu == -1 )
+            {   int mx = event->button.x, my = event->button.y;
+                int hitGraph = 0;
+                if( IRSpecViewActive )         hitGraph = HandleIRGraphClick( mx, my );
+                else if( NMRViewActive )       hitGraph = HandleNMRGraphClick( mx, my );
+                else if( MSViewActive )        hitGraph = HandleMSGraphClick( mx, my );
+                else if( TitrationViewActive ) hitGraph = HandleTitrationGraphClick( mx, my );
+                else if( ConformViewActive )   hitGraph = HandleConformGraphClick( mx, my );
+                else if( PhaseViewActive )     hitGraph = HandlePhaseGraphClick( mx, my );
+                else if( DecayViewActive )     hitGraph = HandleDecayGraphClick( mx, my );
+                if( hitGraph )
+                {   InitX = InitY = -100;
+                    TransferImage();
+                    break;
+                }
             }
             InitX = PointX = event->button.x;
             InitY = PointY = event->button.y;
@@ -665,6 +1002,46 @@ static void ProcessEvent( event )
             if( NucleusViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
             {   NucRotY += (event->motion.x - PointX) * 0.012;
                 NucRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( DecayViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   DecayRotY += (event->motion.x - PointX) * 0.012;
+                DecayRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( PhaseViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   PhaseRotY += (event->motion.x - PointX) * 0.012;
+                PhaseRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( ConformViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   ConformRotY += (event->motion.x - PointX) * 0.012;
+                ConformRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( MSViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   MSRotY += (event->motion.x - PointX) * 0.012;
+                MSRotX += (event->motion.y - PointY) * 0.012;
+                PointX = event->motion.x;
+                PointY = event->motion.y;
+                TransferImage();
+                break;
+            }
+            if( NMRViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   NMRRotY += (event->motion.x - PointX) * 0.012;
+                NMRRotX += (event->motion.y - PointY) * 0.012;
                 PointX = event->motion.x;
                 PointY = event->motion.y;
                 TransferImage();
@@ -734,7 +1111,7 @@ static void ProcessEvent( event )
                 TransferImage();
                 break;
             }
-            if( !IRSpecViewActive && !TitrationViewActive && !CrystalViewActive && !ElectroViewActive && !OrbitalViewActive && !EnzymeViewActive && !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
+            if( !DecayViewActive && !PhaseViewActive && !ConformViewActive && !MSViewActive && !NMRViewActive && !IRSpecViewActive && !TitrationViewActive && !CrystalViewActive && !ElectroViewActive && !OrbitalViewActive && !EnzymeViewActive && !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
                 if( !IsClose(event->motion.x,InitX) || !IsClose(event->motion.y,InitY) )
                 {   int dx = event->motion.x - PointX;
                     if( (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) && dx != 0 )
@@ -747,7 +1124,7 @@ static void ProcessEvent( event )
             break;
 
         case(SDL_MOUSEBUTTONUP):
-            if( IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive )
+            if( DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive )
                 break;
             if( AtomViewActive )
             {   int dx = event->button.x - LastNucCX;
@@ -834,14 +1211,36 @@ int FetchEvent( wait )
         return( 0 );
     }
 
-    if( IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
+    if( DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
     {   if( SDL_WaitEventTimeout(&event, 16) )
             ProcessEvent( &event );
         while( SDL_PollEvent(&event) )
             ProcessEvent( &event );
 
-        if( IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
-        {   if( IRSpecViewActive )
+        if( DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
+        {   if( DecayViewActive )
+            {   if( !DecayPaused )
+                {   DecayTime += 0.06;
+                    DecayHalfLivesElapsed += 0.010;
+                    if( DecayHalfLivesElapsed > 5.0 ) DecayHalfLivesElapsed = 0.0;
+                }
+            } else if( PhaseViewActive )
+            {   if( !PhasePaused )
+                {   PhaseTime += 0.05;
+                    StepPhaseParticles( 0.05 );
+                }
+            } else if( ConformViewActive )
+            {   if( !ConformPaused )
+                {   ConformAngleDeg += 1.4;
+                    if( ConformAngleDeg >= 360.0 ) ConformAngleDeg -= 360.0;
+                }
+            } else if( MSViewActive )
+            {   if( !MSPaused )
+                    MSPhase += 0.06;
+            } else if( NMRViewActive )
+            {   if( !NMRPaused )
+                    NMRPhase += 0.08;
+            } else if( IRSpecViewActive )
             {   if( !IRSpecPaused )
                     IRSpecPhase += 0.08;
             } else if( TitrationViewActive )
