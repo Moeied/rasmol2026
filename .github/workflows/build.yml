@@ -17,22 +17,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install SDL2 dependencies
+      - name: Install SDL2, libpng & OpenGL dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libsdl2-dev
+          sudo apt-get install -y build-essential libsdl2-dev libpng-dev libgl-dev
 
       - name: Compile RasMol for Linux
         run: |
           make clean
-          make CFLAGS="-O2 $(sdl2-config --cflags)" LIBS="-lpng -lm $(sdl2-config --libs)"
+          make CFLAGS="-O2 $(sdl2-config --cflags)" LIBS="$(sdl2-config --libs) -lpng -lGL -lm"
 
       - name: Package Linux release archive
         run: |
           mkdir -p dist/RasMol-2026-Linux-x86_64/Molecules dist/RasMol-2026-Linux-x86_64/Reports
           cp rasmol rasmol.hlp 4HHB.pdb README.md dist/RasMol-2026-Linux-x86_64/
           cp -r Languages dist/RasMol-2026-Linux-x86_64/
-          chmod +x dist/RasMol-2026-Linux-x86_64/rasmol dist/RasMol-2026-Linux-x86_64/rasmol_help.py
+          chmod +x dist/RasMol-2026-Linux-x86_64/rasmol
           tar -czvf RasMol-2026-Linux-x86_64.tar.gz -C dist RasMol-2026-Linux-x86_64
 
       - name: Upload Linux artifact
@@ -51,7 +51,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup MSYS2 UCRT64 & SDL2
+      - name: Setup MSYS2 UCRT64, SDL2 & libpng
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -59,13 +59,14 @@ jobs:
           install: >-
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-libpng
             make
             zip
 
       - name: Compile RasMol for Windows
         run: |
           make clean
-          make CC=gcc CFLAGS="-O2 -DSDL_MAIN_HANDLED $(sdl2-config --cflags)" LIBS="-lpng -lm -lpng -lmingw32 -lcomdlg32 -lopengl32 $(sdl2-config --libs)"
+          make CC=gcc CFLAGS="-O2 -DSDL_MAIN_HANDLED $(sdl2-config --cflags)" LIBS="-lmingw32 -lcomdlg32 -lopengl32 $(sdl2-config --libs) -lpng -lm"
 
       - name: Package Windows release archive
         run: |
@@ -73,7 +74,7 @@ jobs:
           cp rasmol.exe rasmol.hlp 4HHB.pdb README.md dist/RasMol-2026-Windows-x64/
           cp -r Languages dist/RasMol-2026-Windows-x64/
           cp /ucrt64/bin/SDL2.dll dist/RasMol-2026-Windows-x64/
-          cp -f /ucrt64/bin/libwinpthread-1.dll /ucrt64/bin/libgcc_s_seh-1.dll dist/RasMol-2026-Windows-x64/ 2>/dev/null || true
+          cp -f /ucrt64/bin/libpng16-16.dll /ucrt64/bin/zlib1.dll /ucrt64/bin/libwinpthread-1.dll /ucrt64/bin/libgcc_s_seh-1.dll dist/RasMol-2026-Windows-x64/ 2>/dev/null || true
           cd dist && zip -r ../RasMol-2026-Windows-x64.zip RasMol-2026-Windows-x64
 
       - name: Upload Windows artifact
