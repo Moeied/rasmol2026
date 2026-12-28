@@ -1,7 +1,11 @@
+#include <png.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include "sdl_gui.h"
+extern int GL33Active;
+extern int GL33AtomShaderMode;
+extern int NativeDialogActive;
 extern int LabQuizActive;
 void ToggleLabQuiz(void);
 void DrawLabQuizOverlay(void);
@@ -290,61 +294,99 @@ static void ShowAboutDialog(void)
 
 #include <time.h>
 
+void DrawUI(void);
 static void SavePNGSnapshot(void)
 {
     int topY = MENU_H;
     int botY = ShowConsole ? (YRange - CMD_H) : YRange;
     int w = XRange;
     int h = botY - topY;
-    char ppmTmp[64] = "/tmp/rasmol_snap.ppm";
-    char outDir[384];
-    char outName[512];
-    char cmd[1024];
-    const char *home = getenv("HOME");
-    time_t now = time(NULL);
-    struct tm *t = localtime(&now);
+    char outName[512] = "";
+    char dirCopy[512];
+    char *slash;
+    Pixel *snapCopy;
     FILE *fp;
+    png_structp png_ptr;
+    png_infop info_ptr;
+    png_bytep row_buf;
     int x, y;
 
     if( !FBuffer || w <= 0 || h <= 0 ) return;
 
+    /* 1. Ta en ren kopi av 3D-visningen/simulatoren FOR dialogboksen tegnes */
+    snapCopy = (Pixel *)malloc( (size_t)w * (size_t)h * sizeof(Pixel) );
+    if( !snapCopy ) return;
+    memcpy( snapCopy, FBuffer + (Long)topY * XRange, (size_t)w * (size_t)h * sizeof(Pixel) );
+
+    /* 2. Apne dialogboks for a velge mappe og filnavn */
+    if( !RunNativeFileDialog( 1, TR(4), outName, sizeof(outName) ) || outName[0] == '\0' )
+    {   free( snapCopy );
+        return;
+    }
+
+    /* Opprett eventuell undermappe hvis den ikke finnes */
+    strncpy( dirCopy, outName, sizeof(dirCopy) - 1 );
+    dirCopy[sizeof(dirCopy) - 1] = '\0';
+    slash = strrchr( dirCopy, '/' );
+    if( !slash ) slash = strrchr( dirCopy, '\\' );
+    if( slash )
+    {   char mkCmd[600];
+        *slash = '\0';
+        if( dirCopy[0] != '\0' )
+        {
 #ifdef _WIN32
-    if( !home ) home = getenv("USERPROFILE");
-    snprintf( outDir, sizeof(outDir), "%s\\Pictures\\rasmol", home ? home : "." );
-    snprintf( cmd, sizeof(cmd), "mkdir \"%s\" >nul 2>&1", outDir );
+            snprintf( mkCmd, sizeof(mkCmd), "mkdir \"%s\" >nul 2>&1", dirCopy );
 #else
-    snprintf( outDir, sizeof(outDir), "%s/Bilder/rasmol", home ? home : "." );
-    snprintf( cmd, sizeof(cmd), "mkdir -p \"%s\"", outDir );
+            snprintf( mkCmd, sizeof(mkCmd), "mkdir -p \"%s\"", dirCopy );
 #endif
-    system( cmd );
-
-    snprintf( outName, sizeof(outName), "%s/rasmol_%04d%02d%02d_%02d%02d%02d.png",
-              outDir, t->tm_year + 1900, t->tm_mon + 1, t->tm_mday,
-              t->tm_hour, t->tm_min, t->tm_sec );
-
-    fp = fopen( ppmTmp, "wb" );
-    if( !fp ) return;
-    fprintf( fp, "P6\n%d %d\n255\n", w, h );
-    for( y = topY; y < botY; y++ )
-    {   Pixel *row = FBuffer + (Long)y * XRange;
-        for( x = 0; x < w; x++ )
-        {   Pixel p = row[x];
-            unsigned char rgb[3];
-            rgb[0] = (p >> 16) & 0xFF;
-            rgb[1] = (p >> 8)  & 0xFF;
-            rgb[2] =  p        & 0xFF;
-            fwrite( rgb, 1, 3, fp );
+            system( mkCmd );
         }
     }
-    fclose( fp );
 
-    snprintf( cmd, sizeof(cmd),
-              "python3 -c \"import tkinter as tk; r=tk.Tk(); r.withdraw(); "
-              "img=tk.PhotoImage(file='%s'); img.write('%s', format='png'); r.destroy()\" "
-              "2>/dev/null || magick '%s' '%s' 2>/dev/null || ffmpeg -y -i '%s' '%s' >/dev/null 2>&1",
-              ppmTmp, outName, ppmTmp, outName, ppmTmp, outName );
-    system( cmd );
-    remove( ppmTmp );
+    fp = fopen( outName, "wb" );
+    if( !fp )
+    {   free( snapCopy );
+        snprintf( CmdStatus, sizeof(CmdStatus), "Error writing PNG: %s", outName );
+        return;
+    }
+
+    png_ptr = png_create_write_struct( PNG_LIBPNG_VER_STRING, NULL, NULL, NULL );
+    if( !png_ptr ) { free(snapCopy); fclose(fp); return; }
+
+    info_ptr = png_create_info_struct( png_ptr );
+    if( !info_ptr ) { png_destroy_write_struct(&png_ptr, NULL); free(snapCopy); fclose(fp); return; }
+
+    if( setjmp(png_jmpbuf(png_ptr)) )
+    {   png_destroy_write_struct( &png_ptr, &info_ptr );
+        free( snapCopy );
+        fclose( fp );
+        return;
+    }
+
+    png_init_io( png_ptr, fp );
+    png_set_IHDR( png_ptr, info_ptr, w, h, 8, PNG_COLOR_TYPE_RGB,
+                  PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT );
+    png_write_info( png_ptr, info_ptr );
+
+    row_buf = (png_bytep)malloc( 3 * w );
+    if( row_buf )
+    {   for( y = 0; y < h; y++ )
+        {   Pixel *row = snapCopy + (Long)y * w;
+            for( x = 0; x < w; x++ )
+            {   Pixel p = row[x];
+                row_buf[x * 3 + 0] = (p >> 16) & 0xFF;
+                row_buf[x * 3 + 1] = (p >> 8)  & 0xFF;
+                row_buf[x * 3 + 2] =  p        & 0xFF;
+            }
+            png_write_row( png_ptr, row_buf );
+        }
+        free( row_buf );
+    }
+
+    png_write_end( png_ptr, NULL );
+    png_destroy_write_struct( &png_ptr, &info_ptr );
+    fclose( fp );
+    free( snapCopy );
 
     snprintf( CmdStatus, sizeof(CmdStatus), "%s: %s", TR(90), outName );
 }
@@ -470,6 +512,29 @@ void RunRasMolCmd( const char *cmd )
     {   AddHistory( cmd );
         ShowCommandHelpOverlay = !ShowCommandHelpOverlay;
         snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(239) );
+        TransferImage();
+        return;
+    }
+    if( !strcmp(cmd, "__TOGGLE_GL33__") || !strcasecmp(cmd, "gl") || !strcasecmp(cmd, "opengl") )
+    {   AddHistory( cmd );
+        GL33AtomShaderMode = !GL33AtomShaderMode;
+        snprintf( CmdStatus, sizeof(CmdStatus), "OpenGL 3.3 Core GPU Shader: %s (Context: %s)",
+                  GL33AtomShaderMode ? "ON (Ray-Traced 3D Spheres)" : "OFF (Hybrid 2D/3D)",
+                  GL33Active ? "Active" : "Software Fallback" );
+        TransferImage();
+        return;
+    }
+    if( !strcasecmp(cmd, "gl on") )
+    {   AddHistory( cmd );
+        GL33AtomShaderMode = 1;
+        snprintf( CmdStatus, sizeof(CmdStatus), "OpenGL 3.3 Core Ray-Traced GPU Spheres: ON" );
+        TransferImage();
+        return;
+    }
+    if( !strcasecmp(cmd, "gl off") )
+    {   AddHistory( cmd );
+        GL33AtomShaderMode = 0;
+        snprintf( CmdStatus, sizeof(CmdStatus), "OpenGL 3.3 Core Ray-Traced GPU Spheres: OFF" );
         TransferImage();
         return;
     }
@@ -1001,7 +1066,9 @@ void DrawUI()
     Lut[0] = 0x00000000; Lut[1] = 0x00404040;
     Lut[2] = 0x00808080; Lut[3] = 0x00C4C4C4; Lut[4] = 0x00FFFFFF;
 
-    if( DecayViewActive )
+    if( NativeDialogActive )
+    {   /* Dialogboks tegnes i forgrunnen */
+    } else if( DecayViewActive )
     {   DrawDecaySimulator();
     } else if( PhaseViewActive )
     {   DrawPhaseSimulator();
@@ -1165,7 +1232,7 @@ void DrawUI()
         int dropH, dropX;
 
         for( j = 0; j < m->count; j++ )
-        {   int lw = (int)strlen( m->items[j].label ) * 10 + 24;
+        {   int lw = (int)strlen( m->items[j].label ) * 12 + 34;
             if( lw > dropW ) dropW = lw;
         }
         dropH = m->count * itemH + 6;
@@ -1216,7 +1283,7 @@ int HandleUIClick( int mx, int my )
         int dropH, dropX;
 
         for( j = 0; j < m->count; j++ )
-        {   int lw = (int)strlen( m->items[j].label ) * 10 + 24;
+        {   int lw = (int)strlen( m->items[j].label ) * 12 + 34;
             if( lw > dropW ) dropW = lw;
         }
         dropH = m->count * itemH + 6;

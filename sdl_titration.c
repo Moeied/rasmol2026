@@ -164,34 +164,11 @@ int StartTitrationSimulation( const char *arg )
 
 void OpenTitrationDialog(void)
 {
-    FILE *fp = NULL;
-    char scriptPath[600];
-    char choice[160] = "";
-    char cmd[800];
-    const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( cmd, sizeof(cmd), "python \"%s\" --titration-builder --lang \"%s\"", scriptPath, lf );
-#else
-    snprintf( cmd, sizeof(cmd), "python3 \"%s\" --titration-builder --lang \"%s\"", scriptPath, lf );
-#endif
-
-    fp = popen( cmd, "r" );
-    if( fp )
-    {   if( fgets(choice, sizeof(choice), fp) )
-        {   size_t l = strlen(choice);
-            while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') )
-                choice[--l] = '\0';
-        }
-        pclose( fp );
-    }
-
-    if( GuiWindow )
-        SDL_RaiseWindow( GuiWindow );
-
-    if( choice[0] != '\0' )
-    {   StartTitrationSimulation( choice );
+    const char *labels[4] = { "HCl + NaOH (Strong Acid/Base)", "CH3COOH + NaOH (Weak Acid)", "H2SO4 + 2NaOH (Diprotic)", "NH3 + HCl (Weak Base)" };
+    const char *vals[4] = { "hcl", "ch3cooh", "h2so4", "nh3" };
+    char ch[64] = "";
+    if( RunNativeChoiceDialog( TR(217), TR(218), labels, vals, 4, NULL, TR(219), ch, sizeof(ch) ) )
+    {   StartTitrationSimulation( ch );
         TransferImage();
     }
 }

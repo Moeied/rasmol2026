@@ -339,32 +339,13 @@ return 1;
 }
 void OpenMSDialog(void)
 {
-FILE *fp = NULL;
-char scriptPath[600];
-char choice[160] = "";
-char cmd[800];
-const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-snprintf( cmd, sizeof(cmd), "python \"%s\" --ms-builder --lang \"%s\"", scriptPath, lf );
-#else
-snprintf( cmd, sizeof(cmd), "python3 \"%s\" --ms-builder --lang \"%s\"", scriptPath, lf );
-#endif
-fp = popen( cmd, "r" );
-if( fp )
-{   if( fgets(choice, sizeof(choice), fp) )
-{   size_t l = strlen(choice);
-while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') )
-choice[--l] = '\0';
-}
-pclose( fp );
-}
-if( GuiWindow )
-SDL_RaiseWindow( GuiWindow );
-if( choice[0] != '\0' )
-{   StartMSSimulation( choice );
-TransferImage();
-}
+    const char *labels[5] = { "Ethanol (M=46)", "Toluene (M=92, m/z 91)", "Acetone (M=58, m/z 43)", "Pentane (M=72)", "Loaded PDB Molecule" };
+    const char *vals[5] = { "ethanol", "toluene", "acetone", "pentane", "pdb" };
+    char ch[160] = "";
+    if( RunNativeChoiceDialog( TR(263), TR(264), labels, vals, 5, "Or enter any formula:", TR(265), ch, sizeof(ch) ) )
+    {   StartMSSimulation( ch );
+        TransferImage();
+    }
 }
 
 static void ProjectMS3D( double x, double y, double z, int cx, int cy, double scale,

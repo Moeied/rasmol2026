@@ -274,34 +274,11 @@ int StartCrystalSimulation( const char *arg )
 
 void OpenCrystalDialog(void)
 {
-    FILE *fp = NULL;
-    char scriptPath[600];
-    char choice[128] = "";
-    char cmd[800];
-    const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( cmd, sizeof(cmd), "python \"%s\" --crystal-builder --lang \"%s\"", scriptPath, lf );
-#else
-    snprintf( cmd, sizeof(cmd), "python3 \"%s\" --crystal-builder --lang \"%s\"", scriptPath, lf );
-#endif
-
-    fp = popen( cmd, "r" );
-    if( fp )
-    {   if( fgets(choice, sizeof(choice), fp) )
-        {   size_t l = strlen(choice);
-            while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') )
-                choice[--l] = '\0';
-        }
-        pclose( fp );
-    }
-
-    if( GuiWindow )
-        SDL_RaiseWindow( GuiWindow );
-
-    if( choice[0] != '\0' )
-    {   StartCrystalSimulation( choice );
+    const char *labels[4] = { "Sodium Chloride (NaCl)", "Diamond (C sp3)", "Graphite (C sp2)", "Hexagonal Ice (H2O)" };
+    const char *vals[4] = { "nacl", "diamond", "graphite", "ice" };
+    char ch[64] = "";
+    if( RunNativeChoiceDialog( TR(175), TR(176), labels, vals, 4, "Or custom ionic formula (e.g. KBr, MgO):", TR(177), ch, sizeof(ch) ) )
+    {   StartCrystalSimulation( ch );
         TransferImage();
     }
 }

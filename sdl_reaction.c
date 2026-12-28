@@ -618,34 +618,10 @@ int StartReactionFromEquation( const char *eq )
 
 void OpenReactionDialog(void)
 {
-    FILE *fp = NULL;
-    char scriptPath[600];
-    char eqLine[256] = "";
-    char cmd[800];
-    const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( cmd, sizeof(cmd), "python \"%s\" --reaction-builder --lang \"%s\"", scriptPath, lf );
-#else
-    snprintf( cmd, sizeof(cmd), "python3 \"%s\" --reaction-builder --lang \"%s\"", scriptPath, lf );
-#endif
-
-    fp = popen( cmd, "r" );
-    if( fp )
-    {   if( fgets(eqLine, sizeof(eqLine), fp) )
-        {   size_t l = strlen(eqLine);
-            while( l > 0 && (eqLine[l-1] == '\n' || eqLine[l-1] == '\r') )
-                eqLine[--l] = '\0';
-        }
-        pclose( fp );
-    }
-
-    if( GuiWindow )
-        SDL_RaiseWindow( GuiWindow );
-
-    if( eqLine[0] != '\0' )
-    {   StartReactionFromEquation( eqLine );
+    const char *labels[5] = { "2H2 + O2 -> 2H2O", "CH4 + 2O2 -> CO2 + 2H2O", "N2 + 3H2 <-> 2NH3", "2Na + Cl2 -> 2NaCl", "HCl + NaOH -> NaCl + H2O" };
+    char eq[160] = "";
+    if( RunNativeChoiceDialog( TR(109), TR(110), labels, labels, 5, "Or enter custom equation:", TR(111), eq, sizeof(eq) ) )
+    {   StartReactionFromEquation( eq );
         TransferImage();
     }
 }

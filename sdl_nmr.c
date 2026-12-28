@@ -394,32 +394,13 @@ return 1;
 }
 void OpenNMRDialog(void)
 {
-FILE *fp = NULL;
-char scriptPath[600];
-char choice[160] = "";
-char cmd[800];
-const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-snprintf( cmd, sizeof(cmd), "python \"%s\" --nmr-builder --lang \"%s\"", scriptPath, lf );
-#else
-snprintf( cmd, sizeof(cmd), "python3 \"%s\" --nmr-builder --lang \"%s\"", scriptPath, lf );
-#endif
-fp = popen( cmd, "r" );
-if( fp )
-{   if( fgets(choice, sizeof(choice), fp) )
-{   size_t l = strlen(choice);
-while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') )
-choice[--l] = '\0';
-}
-pclose( fp );
-}
-if( GuiWindow )
-SDL_RaiseWindow( GuiWindow );
-if( choice[0] != '\0' )
-{   StartNMRSimulation( choice );
-TransferImage();
-}
+    const char *labels[5] = { "Ethanol (CH3CH2OH)", "Ethyl Acetate", "Bromoethane", "Benzene (C6H6)", "Loaded PDB Molecule" };
+    const char *vals[5] = { "ethanol", "ethyl_acetate", "bromoethane", "benzene", "pdb" };
+    char ch[160] = "";
+    if( RunNativeChoiceDialog( TR(251), TR(252), labels, vals, 5, "Or enter any formula (e.g. CH3COOH):", TR(253), ch, sizeof(ch) ) )
+    {   StartNMRSimulation( ch );
+        TransferImage();
+    }
 }
 
 static void ProjectNMR3D( double x, double y, double z, int cx, int cy, double scale,

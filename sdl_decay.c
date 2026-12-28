@@ -90,34 +90,11 @@ int StartDecaySimulation( const char *arg )
 
 void OpenDecayDialog(void)
 {
-    FILE *fp = NULL;
-    char scriptPath[600];
-    char choice[160] = "";
-    char cmd[800];
-    const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( cmd, sizeof(cmd), "python \"%s\" --decay-builder --lang \"%s\"", scriptPath, lf );
-#else
-    snprintf( cmd, sizeof(cmd), "python3 \"%s\" --decay-builder --lang \"%s\"", scriptPath, lf );
-#endif
-
-    fp = popen( cmd, "r" );
-    if( fp )
-    {   if( fgets(choice, sizeof(choice), fp) )
-        {   size_t l = strlen(choice);
-            while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') )
-                choice[--l] = '\0';
-        }
-        pclose( fp );
-    }
-
-    if( GuiWindow )
-        SDL_RaiseWindow( GuiWindow );
-
-    if( choice[0] != '\0' )
-    {   StartDecaySimulation( choice );
+    const char *labels[5] = { "Uranium-238 (Alpha)", "Carbon-14 (Beta-)", "Fluorine-18 (Beta+)", "Technetium-99m (Gamma)", "Iodine-131 (Beta-/Gamma)" };
+    const char *vals[5] = { "u238", "c14", "f18", "tc99m", "i131" };
+    char ch[64] = "";
+    if( RunNativeChoiceDialog( TR(299), TR(300), labels, vals, 5, NULL, TR(301), ch, sizeof(ch) ) )
+    {   StartDecaySimulation( ch );
         TransferImage();
     }
 }

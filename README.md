@@ -231,7 +231,7 @@ sudo cp Languages/*.lang /usr/local/bin/Languages/
 
 1. Copy `Languages/english.lang` to e.g. `Languages/deutsch.lang`.
 2. Update line `0=` to the language name displayed in the menu (e.g., `0=Deutsch`).
-3. Translate the text after `=` on lines `1` through `319` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
+3. Translate the text after `=` on lines `1` through `320` (use ASCII characters `a-z`, `A-Z`, `0-9` for labels rendered inside the 3D viewport).
 4. Restart RasMol—the new language will automatically appear under **Language** in the top menu bar.
 
 ---

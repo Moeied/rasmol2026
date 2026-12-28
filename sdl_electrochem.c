@@ -143,34 +143,11 @@ int StartElectroSimulation( const char *arg )
 
 void OpenElectroDialog(void)
 {
-    FILE *fp = NULL;
-    char scriptPath[600];
-    char choice[128] = "";
-    char cmd[800];
-    const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( cmd, sizeof(cmd), "python \"%s\" --electro-builder --lang \"%s\"", scriptPath, lf );
-#else
-    snprintf( cmd, sizeof(cmd), "python3 \"%s\" --electro-builder --lang \"%s\"", scriptPath, lf );
-#endif
-
-    fp = popen( cmd, "r" );
-    if( fp )
-    {   if( fgets(choice, sizeof(choice), fp) )
-        {   size_t l = strlen(choice);
-            while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') )
-                choice[--l] = '\0';
-        }
-        pclose( fp );
-    }
-
-    if( GuiWindow )
-        SDL_RaiseWindow( GuiWindow );
-
-    if( choice[0] != '\0' )
-    {   StartElectroSimulation( choice );
+    const char *labels[3] = { "Daniell Cell: Zn | Zn2+ || Cu2+ | Cu (+1.10 V)", "Mg-Ag Cell (+3.17 V)", "Water Electrolysis (2H2O -> 2H2 + O2)" };
+    const char *vals[3] = { "zn-cu", "mg-ag", "electrolysis" };
+    char ch[64] = "";
+    if( RunNativeChoiceDialog( TR(164), TR(165), labels, vals, 3, NULL, TR(166), ch, sizeof(ch) ) )
+    {   StartElectroSimulation( ch );
         TransferImage();
     }
 }

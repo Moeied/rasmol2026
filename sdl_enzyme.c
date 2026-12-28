@@ -354,34 +354,11 @@ int StartEnzymeSimulation( const char *arg )
 
 void OpenEnzymeDialog(void)
 {
-    FILE *fp = NULL;
-    char scriptPath[600];
-    char choice[128] = "";
-    char cmd[800];
-    const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( cmd, sizeof(cmd), "python \"%s\" --enzyme-builder --lang \"%s\"", scriptPath, lf );
-#else
-    snprintf( cmd, sizeof(cmd), "python3 \"%s\" --enzyme-builder --lang \"%s\"", scriptPath, lf );
-#endif
-
-    fp = popen( cmd, "r" );
-    if( fp )
-    {   if( fgets(choice, sizeof(choice), fp) )
-        {   size_t l = strlen(choice);
-            while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') )
-                choice[--l] = '\0';
-        }
-        pclose( fp );
-    }
-
-    if( GuiWindow )
-        SDL_RaiseWindow( GuiWindow );
-
-    if( choice[0] != '\0' )
-    {   StartEnzymeSimulation( choice );
+    const char *labels[3] = { "Lock-and-Key Model", "Induced-Fit Model", "Loaded PDB Active-Site Scan" };
+    const char *vals[3] = { "lock", "induced", "pdb" };
+    char ch[64] = "";
+    if( RunNativeChoiceDialog( TR(124), TR(125), labels, vals, 3, NULL, TR(126), ch, sizeof(ch) ) )
+    {   StartEnzymeSimulation( ch );
         TransferImage();
     }
 }

@@ -6,6 +6,12 @@
 
 #define GRAPHICS
 #include "sdl_gui.h"
+extern int GL33Active;
+extern int GL33AtomShaderMode;
+int InitOpenGL33Backend( SDL_Window *win );
+void PresentOpenGL33Frame( SDL_Window *win, int copyW, int copyH );
+void ShutdownOpenGL33Backend(void);
+
 extern int LabQuizActive;
 int HandleLabQuizClick( int mx, int my );
 void AnswerLabQuiz( int optIdx );
@@ -1318,21 +1324,36 @@ int OpenDisplay( x, y )
     if( SDL_Init(SDL_INIT_VIDEO) )
         return( 0 );
 
-    GuiWindow = SDL_CreateWindow( "RasMol 2026 (SDL2 64-bit)",
+    SDL_GL_SetAttribute( SDL_GL_CONTEXT_MAJOR_VERSION, 3 );
+    SDL_GL_SetAttribute( SDL_GL_CONTEXT_MINOR_VERSION, 3 );
+    SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE );
+    SDL_GL_SetAttribute( SDL_GL_DOUBLEBUFFER, 1 );
+    SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 24 );
+    SDL_GL_SetAttribute( SDL_GL_MULTISAMPLEBUFFERS, 1 );
+    SDL_GL_SetAttribute( SDL_GL_MULTISAMPLESAMPLES, 4 );
+
+    GuiWindow = SDL_CreateWindow( "RasMol 2026 (SDL2 + OpenGL 3.3 Core)",
                                SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                               x, y, SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED );
+                               x, y, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED );
+    if( !GuiWindow )
+    {   GuiWindow = SDL_CreateWindow( "RasMol 2026 (SDL2 64-bit)",
+                                   SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                   x, y, SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED );
+    }
     if( !GuiWindow )
     {   SDL_Quit();
         return( 0 );
     }
 
-    Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_SOFTWARE );
-    if( !Renderer )
-        Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_SOFTWARE );
-    if( !Renderer )
-    {   SDL_DestroyWindow(GuiWindow);
-        SDL_Quit();
-        return( 0 );
+    if( !InitOpenGL33Backend(GuiWindow) )
+    {   Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_ACCELERATED );
+        if( !Renderer )
+            Renderer = SDL_CreateRenderer( GuiWindow, -1, SDL_RENDERER_SOFTWARE );
+        if( !Renderer )
+        {   SDL_DestroyWindow(GuiWindow);
+            SDL_Quit();
+            return( 0 );
+        }
     }
 
     SDL_SetWindowMinimumSize( GuiWindow, 160, 120 );
@@ -1367,6 +1388,9 @@ int CreateImage()
     }
     memset( FBuffer, 0, size );
     NeedResizeTexture = 0;
+
+    if( GL33Active )
+        return( True );
 
     if( !Interactive )
         return( True );
@@ -1427,7 +1451,7 @@ void TransferImage()
     int copyW = (XRange > 3840) ? 3840 : XRange;
     int copyH = (YRange > 2160) ? 2160 : YRange;
 
-    if( !Texture || !FBuffer || WindowMinimized || copyW < 64 || copyH < 64 ) return;
+    if( (!GL33Active && !Texture) || !FBuffer || WindowMinimized || copyW < 64 || copyH < 64 ) return;
     if( GuiWindow && (SDL_GetWindowFlags(GuiWindow) & SDL_WINDOW_MINIMIZED) ) return;
 
     if( NeedResizeTexture )
@@ -1439,6 +1463,11 @@ void TransferImage()
         RenderMoleculeAnaglyph();
     Smooth3DCanvas();
     DrawUI();
+
+    if( GL33Active && GuiWindow )
+    {   PresentOpenGL33Frame( GuiWindow, copyW, copyH );
+        return;
+    }
 
     updRect.x = 0;
     updRect.y = 0;
@@ -1576,6 +1605,7 @@ void EndWait()
 
 void CloseDisplay()
 {
+    ShutdownOpenGL33Backend();
     if( Texture ) { SDL_DestroyTexture(Texture); Texture = NULL; }
     if( Renderer ) { SDL_DestroyRenderer(Renderer); Renderer = NULL; }
     if( GuiWindow ) { SDL_DestroyWindow(GuiWindow); GuiWindow = NULL; }

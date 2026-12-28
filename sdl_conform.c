@@ -149,34 +149,11 @@ int StartConformSimulation( const char *arg )
 
 void OpenConformDialog(void)
 {
-    FILE *fp = NULL;
-    char scriptPath[600];
-    char choice[160] = "";
-    char cmd[800];
-    const char *lf = (NumLangFiles > 0) ? LangFileNames[CurrentLangIdx] : "english.lang";
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( cmd, sizeof(cmd), "python \"%s\" --conform-builder --lang \"%s\"", scriptPath, lf );
-#else
-    snprintf( cmd, sizeof(cmd), "python3 \"%s\" --conform-builder --lang \"%s\"", scriptPath, lf );
-#endif
-
-    fp = popen( cmd, "r" );
-    if( fp )
-    {   if( fgets(choice, sizeof(choice), fp) )
-        {   size_t l = strlen(choice);
-            while( l > 0 && (choice[l-1] == '\n' || choice[l-1] == '\r') )
-                choice[--l] = '\0';
-        }
-        pclose( fp );
-    }
-
-    if( GuiWindow )
-        SDL_RaiseWindow( GuiWindow );
-
-    if( choice[0] != '\0' )
-    {   StartConformSimulation( choice );
+    const char *labels[5] = { "Butane (C4H10)", "Ethane (C2H6)", "1,2-Dichloroethane", "Cyclohexane Ring-Flip", "Methylcyclohexane (Axial/Eq)" };
+    const char *vals[5] = { "butane", "ethane", "dichloroethane", "cyclohexane", "methylcyclohexane" };
+    char ch[160] = "";
+    if( RunNativeChoiceDialog( TR(274), TR(275), labels, vals, 5, "Or custom chain:", TR(276), ch, sizeof(ch) ) )
+    {   StartConformSimulation( ch );
         TransferImage();
     }
 }
