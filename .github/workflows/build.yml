@@ -83,56 +83,9 @@ jobs:
           name: RasMol-2026-Windows-x64
           path: RasMol-2026-Windows-x64.zip
 
-  build-macos:
-    name: Build macOS (.app Bundle)
-    runs-on: macos-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install SDL2 & libpng via Homebrew
-        run: |
-          brew install sdl2 libpng
-
-      - name: Compile RasMol for macOS
-        run: |
-          make clean
-          make CC=clang CFLAGS="-O2 -Wall -DGL_SILENCE_DEPRECATION $(sdl2-config --cflags) $(libpng-config --cflags)" LIBS="$(sdl2-config --libs) $(libpng-config --libs) -framework OpenGL -lm"
-
-      - name: Package macOS .app bundle with rasmol.icns
-        run: |
-          APP_DIR="dist/RasMol 2026.app"
-          mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources/Molecules" "$APP_DIR/Contents/Resources/Reports"
-          cp rasmol "$APP_DIR/Contents/MacOS/rasmol"
-          chmod +x "$APP_DIR/Contents/MacOS/rasmol"
-          cp rasmol.hlp rasmol.png 4HHB.pdb README.md "$APP_DIR/Contents/Resources/"
-          cp -r Languages "$APP_DIR/Contents/Resources/"
-
-          if [ -f rasmol.png ]; then
-            mkdir -p rasmol.iconset
-            sips -z 16 16     rasmol.png --out rasmol.iconset/icon_16x16.png
-            sips -z 32 32     rasmol.png --out rasmol.iconset/icon_16x16@2x.png
-            sips -z 32 32     rasmol.png --out rasmol.iconset/icon_32x32.png
-            sips -z 64 64     rasmol.png --out rasmol.iconset/icon_32x32@2x.png
-            sips -z 128 128   rasmol.png --out rasmol.iconset/icon_128x128.png
-            sips -z 256 256   rasmol.png --out rasmol.iconset/icon_128x128@2x.png
-            sips -z 256 256   rasmol.png --out rasmol.iconset/icon_256x256.png
-            iconutil -c icns rasmol.iconset -o "$APP_DIR/Contents/Resources/rasmol.icns" || true
-          fi
-
-          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">\n<plist version="1.0"><dict>\n<key>CFBundleName</key><string>RasMol 2026</string>\n<key>CFBundleDisplayName</key><string>RasMol 2026</string>\n<key>CFBundleIdentifier</key><string>org.rasmol.rasmol2026</string>\n<key>CFBundleVersion</key><string>2026.7.42</string>\n<key>CFBundleExecutable</key><string>rasmol</string>\n<key>CFBundleIconFile</key><string>rasmol.icns</string>\n<key>CFBundlePackageType</key><string>APPL</string>\n<key>NSHighResolutionCapable</key><true/>\n</dict></plist>\n' > "$APP_DIR/Contents/Info.plist"
-
-          cd dist && zip -r ../RasMol-2026-macOS.zip "RasMol 2026.app"
-
-      - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: RasMol-2026-macOS
-          path: RasMol-2026-macOS.zip
-
   publish-release:
     name: Publish GitHub Release
-    needs: [ build-linux, build-windows, build-macos ]
+    needs: [ build-linux, build-windows ]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
@@ -147,5 +100,4 @@ jobs:
           files: |
             artifacts/RasMol-2026-Linux-x86_64/RasMol-2026-Linux-x86_64.tar.gz
             artifacts/RasMol-2026-Windows-x64/RasMol-2026-Windows-x64.zip
-            artifacts/RasMol-2026-macOS/RasMol-2026-macOS.zip
           generate_release_notes: true
