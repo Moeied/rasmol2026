@@ -1,4 +1,3 @@
-#include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -7,9 +6,12 @@
 #include "sdl_gui.h"
 
 #ifdef _WIN32
+#include <windows.h>
+#include <commdlg.h>
 #include <direct.h>
 #define MKDIR(d) _mkdir(d)
 #else
+#include <dirent.h>
 #include <sys/stat.h>
 #define MKDIR(d) mkdir(d, 0755)
 #endif
