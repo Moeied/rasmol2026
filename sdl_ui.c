@@ -141,6 +141,10 @@ extern int ShowHBondsOverlay;
 void ToggleHBondsMode( int ligandOnly );
 void DrawHBondsOverlay(void);
 void ToggleBindingPocket( double radiusAng );
+void RunSmartMoleculeDetective(void);
+void OpenExport3DDialog(void);
+int ExportMolecule3DPrint( const char *format, const char *customPath );
+int TryNaturalLanguageCommand( const char *raw );
 void ResetPocketState(void);
 enum {
     FILTER_DISPLAY    = (1 << 0),
@@ -408,6 +412,7 @@ void RunRasMolCmd( const char *cmd )
 {
     if( !cmd || !*cmd ) return;
 
+    if( TryNaturalLanguageCommand(cmd) ) { AddHistory(cmd); return; }
     if( !strncasecmp(cmd, "pubchem ", 8) ) { AddHistory(cmd); FetchPubChemByName(cmd + 8); return; }
     if( !strncasecmp(cmd, "fetch name ", 11) ) { AddHistory(cmd); FetchPubChemByName(cmd + 11); return; }
     if( !strncasecmp(cmd, "load ", 5) )
@@ -718,6 +723,7 @@ void RunRasMolCmd( const char *cmd )
         TransferImage();
         return;
     }
+    if( !strcmp(cmd, "__SMART_DETECT__") ) { RunSmartMoleculeDetective(); return; }
     if( !strcmp(cmd, "__VSEPR_3D__") ) { OpenVseprDialog(); return; }
     if( !strcasecmp(cmd, "vsepr") ) { AddHistory(cmd); OpenVseprDialog(); return; }
     if( !strcmp(cmd, "__ORBITALS_3D__") )
@@ -800,6 +806,9 @@ void RunRasMolCmd( const char *cmd )
     {   FetchAndLoadPDB();
         return;
     }
+    if( !strcmp(cmd, "__EXPORT_3D__") ) { OpenExport3DDialog(); return; }
+    if( !strcasecmp(cmd, "export stl") ) { AddHistory(cmd); ExportMolecule3DPrint("stl", NULL); TransferImage(); return; }
+    if( !strcasecmp(cmd, "export obj") ) { AddHistory(cmd); ExportMolecule3DPrint("obj", NULL); TransferImage(); return; }
     if( !strcmp(cmd, "__SAVE_PNG__") )
     {   TransferImage();
         SavePNGSnapshot();
@@ -1035,6 +1044,8 @@ static int IsMenuItemEnabled( int menuIdx, int itemIdx )
             return (Database != NULL && !inSpecialView);
         if( !strcmp(cmd, "__SAVE_PNG__") )
             return (Database != NULL || inSpecialView);
+        if( !strcmp(cmd, "__EXPORT_3D__") )
+            return (Database != NULL && !inSpecialView);
         return 1;
     }
 

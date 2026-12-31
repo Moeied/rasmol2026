@@ -348,3 +348,11 @@ void ResetPocketState(void)
     ShowHBondsOverlay = 0;
     HBondsLigandOnly = 0;
 }
+
+void GetInteractionCounts( int *hb, int *salt, int *metal )
+{
+    RebuildInteractionCache();
+    if( hb ) *hb = CountHBond;
+    if( salt ) *salt = CountSalt;
+    if( metal ) *metal = CountMetal;
+}

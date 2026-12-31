@@ -18,12 +18,13 @@ static const char *LangCmdTokens[MAX_LANG_FILES] = {
 };
 
 MenuCategory Menus[NUM_MENUS] = {
-    { "File", 8, 68, 6, {
+    { "File", 8, 68, 7, {
         { "Open PDB...",     "__OPEN_PDB__" },
         { "Fetch PDB ID...", "__FETCH_PDB__" },
         { "Fetch PubChem...", "__FETCH_PUBCHEM__" },
         { "Close Molecule",  "zap" },
         { "Save PNG...",     "__SAVE_PNG__" },
+        { "Export 3D (.OBJ/.STL)...", "__EXPORT_3D__" },
         { "Exit",            "exit" }
     }},
     { "Display", 80, 82, 11, {
@@ -48,9 +49,10 @@ MenuCategory Menus[NUM_MENUS] = {
         { "Shapely",     "color shapely" },
         { "Functional Groups & Chiral", "__TOGGLE_FUNCGROUPS__" }
     }},
-    { "Options", 252, 82, 11, {
+    { "Options", 252, 82, 12, {
         { "Periodic Table...", "__PERIODIC_TABLE__" },
         { "Molecule Info",     "__TOGGLE_MOLINFO__" },
+        { "Smart Molecule Detective...", "__SMART_DETECT__" },
         { "Anaglyph 3D",       "__TOGGLE_ANAGLYPH__" },
         { "Reset View",        "reset" },
         { "Auto Rotate",       "__TOGGLE_ROT__" },
@@ -119,7 +121,8 @@ void RebuildMenuLabels(void)
     Menus[0].items[1].label = TR(94);
     Menus[0].items[3].label = TR(3);
     Menus[0].items[4].label = TR(4);
-    Menus[0].items[5].label = TR(5);
+    Menus[0].items[5].label = "Eksporter 3D (.OBJ/.STL)...";
+    Menus[0].items[6].label = TR(5);
 
     Menus[1].title = TR(6);
     Menus[1].items[0].label = TR(7);
@@ -146,21 +149,23 @@ void RebuildMenuLabels(void)
     Menus[3].title = TR(21);
     Menus[3].items[0].label = TR(22);
     Menus[3].items[1].label = TR(23);
-    Menus[3].items[2].label = TR(91);
-    Menus[3].items[3].label = TR(24);
-    Menus[3].items[4].label = TR(25);
-    Menus[3].items[5].label = TR(26);
-    Menus[3].items[6].label = TR(27);
-    Menus[3].items[7].label = TR(28);
-    Menus[3].items[8].label = TR(29);
-    Menus[3].items[9].label = TR(30);
-    Menus[3].items[10].label = TR(31);
+    Menus[3].items[2].label = "Smart Molekyl-detektiv...";
+    Menus[3].items[3].label = TR(91);
+    Menus[3].items[4].label = TR(24);
+    Menus[3].items[5].label = TR(25);
+    Menus[3].items[6].label = TR(26);
+    Menus[3].items[7].label = TR(27);
+    Menus[3].items[8].label = TR(28);
+    Menus[3].items[9].label = TR(29);
+    Menus[3].items[10].label = TR(30);
+    Menus[3].items[11].label = TR(31);
 
     Menus[4].title = TR(227);
     Menus[4].items[0].label = TR(103);
     Menus[4].items[1].label = TR(183);
     Menus[4].items[2].label = TR(116);
     Menus[4].items[3].label = TR(141);
+    Menus[4].items[4].label = "VSEPR Geometri 3D...";
     Menus[4].items[5].label = TR(162);
     Menus[4].items[6].label = TR(173);
     Menus[4].items[7].label = TR(216);
@@ -170,6 +175,7 @@ void RebuildMenuLabels(void)
     Menus[4].items[11].label = TR(273);
     Menus[4].items[12].label = TR(285);
     Menus[4].items[13].label = TR(298);
+    Menus[4].items[14].label = TR(309);
     Menus[4].items[14].label = TR(310);
     Menus[4].items[15].label = TR(311);
 
