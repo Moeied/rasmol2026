@@ -6,6 +6,9 @@
 #include "sdl_gui.h"
 
 #ifdef _WIN32
+#ifdef SetSize
+#undef SetSize
+#endif
 #include <windows.h>
 #include <commdlg.h>
 #include <direct.h>
