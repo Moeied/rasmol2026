@@ -1,0 +1,50 @@
+HEADER    PUBCHEM 3D STRUCTURE: aspirin
+COMPND    aspirin
+HETATM    1  O   LIG A   1       1.233   0.554   0.779  1.00 20.00           O
+HETATM    2  O   LIG A   1      -0.695  -2.715  -0.750  1.00 20.00           O
+HETATM    3  O   LIG A   1       0.796  -2.184   0.869  1.00 20.00           O
+HETATM    4  O   LIG A   1       1.781   0.810  -1.482  1.00 20.00           O
+HETATM    5  C   LIG A   1      -0.086   0.609   0.440  1.00 20.00           C
+HETATM    6  C   LIG A   1      -0.793  -0.551   0.124  1.00 20.00           C
+HETATM    7  C   LIG A   1      -0.729   1.846   0.413  1.00 20.00           C
+HETATM    8  C   LIG A   1      -2.143  -0.474  -0.218  1.00 20.00           C
+HETATM    9  C   LIG A   1      -2.079   1.924   0.071  1.00 20.00           C
+HETATM   10  C   LIG A   1      -2.785   0.764  -0.245  1.00 20.00           C
+HETATM   11  C   LIG A   1      -0.141  -1.854   0.148  1.00 20.00           C
+HETATM   12  C   LIG A   1       2.109   0.671  -0.311  1.00 20.00           C
+HETATM   13  C   LIG A   1       3.530   0.600   0.164  1.00 20.00           C
+HETATM   14  H   LIG A   1      -0.185   2.755   0.659  1.00 20.00           H
+HETATM   15  H   LIG A   1      -2.725  -1.361  -0.456  1.00 20.00           H
+HETATM   16  H   LIG A   1      -2.580   2.887   0.051  1.00 20.00           H
+HETATM   17  H   LIG A   1      -3.837   0.824  -0.509  1.00 20.00           H
+HETATM   18  H   LIG A   1       3.729   1.418   0.859  1.00 20.00           H
+HETATM   19  H   LIG A   1       4.205   0.697  -0.692  1.00 20.00           H
+HETATM   20  H   LIG A   1       3.711  -0.366   0.643  1.00 20.00           H
+HETATM   21  H   LIG A   1      -0.256  -3.592  -0.734  1.00 20.00           H
+CONECT    1    5
+CONECT    1   12
+CONECT    2   11
+CONECT    2   21
+CONECT    3   11
+CONECT    3   11
+CONECT    4   12
+CONECT    4   12
+CONECT    5    6
+CONECT    5    7
+CONECT    5    7
+CONECT    6    8
+CONECT    6    8
+CONECT    6   11
+CONECT    7    9
+CONECT    7   14
+CONECT    8   10
+CONECT    8   15
+CONECT    9   10
+CONECT    9   10
+CONECT    9   16
+CONECT   10   17
+CONECT   12   13
+CONECT   13   18
+CONECT   13   19
+CONECT   13   20
+END
