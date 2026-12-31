@@ -156,4 +156,15 @@ void OpenVseprDialog(void);
 void DrawVseprSimulator(void);
 int HandleVseprKey( SDL_Keycode sym );
 
+
+void OpenPubChemDialog(void);
+int FetchPubChemByName( const char *rawName );
+void ToggleBindingPocket( double radiusAng );
+void ResetPocketState(void);
+void GetInteractionCounts( int *hb, int *salt, int *metal );
+void RunSmartMoleculeDetective(void);
+int TryNaturalLanguageCommand( const char *raw );
+void OpenExport3DDialog(void);
+int ExportMolecule3DPrint( const char *format, const char *customPath );
+
 #endif
