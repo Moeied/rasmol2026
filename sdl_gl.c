@@ -12,7 +12,7 @@ extern int NativeDialogActive;
 extern int AtomViewActive, NucleusViewActive, ReactionViewActive, EnzymeViewActive;
 extern int OrbitalViewActive, ElectroViewActive, CrystalViewActive, TitrationViewActive;
 extern int IRSpecViewActive, NMRViewActive, MSViewActive, ConformViewActive;
-extern int PhaseViewActive, DecayViewActive;
+extern int PhaseViewActive, DecayViewActive, VseprViewActive;
 
 typedef GLuint (APIENTRY *PFNGLCREATESHADERPROC_R)(GLenum);
 typedef void   (APIENTRY *PFNGLSHADERSOURCEPROC_R)(GLuint, GLsizei, const GLchar *const*, const GLint*);
@@ -427,7 +427,7 @@ void PresentOpenGL33Frame( SDL_Window *win, int copyW, int copyH )
         AtomViewActive || NucleusViewActive || ReactionViewActive || EnzymeViewActive ||
         OrbitalViewActive || ElectroViewActive || CrystalViewActive || TitrationViewActive ||
         IRSpecViewActive || NMRViewActive || MSViewActive || ConformViewActive ||
-        PhaseViewActive || DecayViewActive);
+        PhaseViewActive || DecayViewActive || VseprViewActive);
 
     SDL_GL_GetDrawableSize( win, &winW, &winH );
     glViewport( 0, 0, winW, winH );

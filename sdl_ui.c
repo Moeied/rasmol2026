@@ -401,6 +401,7 @@ void ResetAll3DViews(void)
     ConformViewActive = 0;
     PhaseViewActive = 0;
     DecayViewActive = 0;
+    VseprViewActive = 0;
 }
 
 void RunRasMolCmd( const char *cmd )
@@ -717,6 +718,8 @@ void RunRasMolCmd( const char *cmd )
         TransferImage();
         return;
     }
+    if( !strcmp(cmd, "__VSEPR_3D__") ) { OpenVseprDialog(); return; }
+    if( !strcasecmp(cmd, "vsepr") ) { AddHistory(cmd); OpenVseprDialog(); return; }
     if( !strcmp(cmd, "__ORBITALS_3D__") )
     {   ResetAll3DViews();   OpenOrbitalDialog();
         return;
@@ -1019,7 +1022,7 @@ static int IsMenuItemEnabled( int menuIdx, int itemIdx )
 {
     int inSpecialView = (AtomViewActive || NucleusViewActive || ReactionViewActive ||
                          EnzymeViewActive || OrbitalViewActive || ElectroViewActive ||
-                         CrystalViewActive || TitrationViewActive || IRSpecViewActive || NMRViewActive || MSViewActive || ConformViewActive || PhaseViewActive || DecayViewActive);
+                         CrystalViewActive || TitrationViewActive || IRSpecViewActive || NMRViewActive || MSViewActive || ConformViewActive || PhaseViewActive || DecayViewActive || VseprViewActive);
     const char *cmd = Menus[menuIdx].items[itemIdx].cmd;
 
     /* Display (1) og Colours (2) gjelder kun 3D-molekylvisning med innlastet molekyl */
@@ -1086,6 +1089,8 @@ void DrawUI()
 
     if( NativeDialogActive )
     {   /* Dialogboks tegnes i forgrunnen */
+    } else if( VseprViewActive )
+    {   DrawVseprSimulator();
     } else if( DecayViewActive )
     {   DrawDecaySimulator();
     } else if( PhaseViewActive )

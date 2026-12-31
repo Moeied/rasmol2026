@@ -148,4 +148,12 @@ int RunNativeChoiceDialog( const char *title, const char *subtitle,
 void OpenNativeHelpDialog(void);
 int RunNativeFileDialog( int isSave, const char *title, char *outPath, size_t outSize );
 
+
+extern int VseprViewActive;
+extern double VseprZoom, VseprRotX, VseprRotY;
+extern int VseprAutoRot;
+void OpenVseprDialog(void);
+void DrawVseprSimulator(void);
+int HandleVseprKey( SDL_Keycode sym );
+
 #endif

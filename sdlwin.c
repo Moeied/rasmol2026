@@ -294,6 +294,7 @@ static int HeldButton;
 static void ExitSpecial3DView(void)
 {
     DecayViewActive = 0;
+    VseprViewActive = 0;
     PhaseViewActive = 0;
     ConformViewActive = 0;
     MSViewActive = 0;
@@ -385,7 +386,9 @@ static void ProcessEvent( SDL_Event * event )
                 break;
             }
             if( event->key.keysym.sym == SDLK_HOME || event->key.keysym.sym == SDLK_F2 )
-            {   if( DecayViewActive )
+            {   if( VseprViewActive )
+                {   VseprZoom = 1.0; VseprRotX = 0.32; VseprRotY = 0.45;
+                } else if( DecayViewActive )
                 {   DecayZoom = 1.0; DecayRotX = 0.25; DecayRotY = 0.35;
                 } else if( PhaseViewActive )
                 {   PhaseZoom = 1.0; PhaseRotX = 0.25; PhaseRotY = 0.35;
@@ -415,6 +418,16 @@ static void ProcessEvent( SDL_Event * event )
                 snprintf( CmdStatus, sizeof(CmdStatus), "%s", TR(249) );
                 TransferImage();
                 break;
+            }
+            if( VseprViewActive )
+            {   if( event->key.keysym.sym == SDLK_ESCAPE )
+                {   ExitSpecial3DView();
+                    break;
+                }
+                if( (!ShowConsole || *CmdInput == '\0') && HandleVseprKey(event->key.keysym.sym) )
+                {   TransferImage();
+                    break;
+                }
             }
             if( DecayViewActive )
             {   if( event->key.keysym.sym == SDLK_ESCAPE )
@@ -840,6 +853,12 @@ static void ProcessEvent( SDL_Event * event )
                 TransferImage();
                 break;
             }
+            if( VseprViewActive && event->wheel.y != 0 )
+            {   VseprZoom *= (event->wheel.y > 0) ? 1.1 : 0.9;
+                if( VseprZoom < 0.4 ) VseprZoom = 0.4;
+                if( VseprZoom > 2.5 ) VseprZoom = 2.5;
+                TransferImage(); return;
+            }
             if( DecayViewActive && event->wheel.y != 0 )
             {   int wy = event->wheel.y;
                 if( event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ) wy = -wy;
@@ -1008,6 +1027,11 @@ static void ProcessEvent( SDL_Event * event )
                 TransferImage();
                 break;
             }
+            if( VseprViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
+            {   VseprRotY += event->motion.xrel * 0.01;
+                VseprRotX += event->motion.yrel * 0.01;
+                TransferImage(); return;
+            }
             if( DecayViewActive && ActiveMenu == -1 && (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) )
             {   DecayRotY += (event->motion.x - PointX) * 0.012;
                 DecayRotX += (event->motion.y - PointY) * 0.012;
@@ -1112,7 +1136,7 @@ static void ProcessEvent( SDL_Event * event )
                 TransferImage();
                 break;
             }
-            if( !DecayViewActive && !PhaseViewActive && !ConformViewActive && !MSViewActive && !NMRViewActive && !IRSpecViewActive && !TitrationViewActive && !CrystalViewActive && !ElectroViewActive && !OrbitalViewActive && !EnzymeViewActive && !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
+            if( !VseprViewActive && !DecayViewActive && !PhaseViewActive && !ConformViewActive && !MSViewActive && !NMRViewActive && !IRSpecViewActive && !TitrationViewActive && !CrystalViewActive && !ElectroViewActive && !OrbitalViewActive && !EnzymeViewActive && !ReactionViewActive && !AtomViewActive && event->motion.state && ActiveMenu == -1 )
                 if( !IsClose(event->motion.x,InitX) || !IsClose(event->motion.y,InitY) )
                 {   int dx = event->motion.x - PointX;
                     if( (event->motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) && dx != 0 )
@@ -1125,7 +1149,7 @@ static void ProcessEvent( SDL_Event * event )
             break;
 
         case(SDL_MOUSEBUTTONUP):
-            if( DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive )
+            if( VseprViewActive || DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive )
                 break;
             if( AtomViewActive )
             {   int dx = event->button.x - LastNucCX;
@@ -1211,13 +1235,13 @@ int FetchEvent( int wait )
         return( 0 );
     }
 
-    if( DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
+    if( VseprViewActive || DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
     {   if( SDL_WaitEventTimeout(&event, 16) )
             ProcessEvent( &event );
         while( SDL_PollEvent(&event) )
             ProcessEvent( &event );
 
-        if( DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
+        if( VseprViewActive || DecayViewActive || PhaseViewActive || ConformViewActive || MSViewActive || NMRViewActive || IRSpecViewActive || TitrationViewActive || CrystalViewActive || ElectroViewActive || OrbitalViewActive || EnzymeViewActive || ReactionViewActive || NucleusViewActive || AtomViewActive )
         {   if( DecayViewActive )
             {   if( !DecayPaused )
                 {   DecayTime += 0.06;
@@ -1438,6 +1462,7 @@ static void Smooth3DCanvas(void)
     }
 }
 
+extern int NativeDialogActive;
 void TransferImage(void)
 {
     SDL_Rect updRect;
@@ -1454,7 +1479,7 @@ void TransferImage(void)
 
     if( AnaglyphMode && !ReactionViewActive && !NucleusViewActive && !AtomViewActive )
         RenderMoleculeAnaglyph();
-    Smooth3DCanvas();
+    if( !NativeDialogActive ) Smooth3DCanvas();
     DrawUI();
 
     if( GL33Active && GuiWindow )
