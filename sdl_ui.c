@@ -140,6 +140,19 @@ void DrawOrbitalSimulator(void);
 extern int ShowHBondsOverlay;
 void ToggleHBondsMode( int ligandOnly );
 void DrawHBondsOverlay(void);
+void ToggleBindingPocket( double radiusAng );
+void ResetPocketState(void);
+enum {
+    FILTER_DISPLAY    = (1 << 0),
+    FILTER_HBONDS     = (1 << 1),
+    FILTER_POCKET     = (1 << 2),
+    FILTER_FUNCGROUPS = (1 << 3),
+    FILTER_COLOR      = (1 << 4),
+    FILTER_OPT3D      = (1 << 5)
+};
+static unsigned int AppliedDisplayFilters = 0;
+
+
 
 
 /* Funksjoner i sdl_enzyme.c */
@@ -418,8 +431,28 @@ void RunRasMolCmd( const char *cmd )
             return;
         }
     }
+    if( !strcmp(cmd, "__RESET_DISPLAY__") )
+    {   ResetAll3DViews();
+        ResetPocketState();
+        ShowFuncGroupsOverlay = 0;
+        AnaglyphMode = 0;
+        GL33AtomShaderMode = 0;
+        ExecSingleCmd( "slab off" );
+        ExecSingleCmd( "stereo off" );
+        ExecSingleCmd( "reset" );
+        ResetDisplayLayers();
+        ExecSingleCmd( "select all" );
+        ExecSingleCmd( "wireframe on" );
+        ExecSingleCmd( "color cpk" );
+        AppliedDisplayFilters = 0;
+        snprintf( CmdStatus, sizeof(CmdStatus), "Alle filtre fjernet - standard startvisning gjenopprettet" );
+        ReDrawFlag |= RFInitial | RFRefresh | RFColour;
+        RefreshScreen();
+        TransferImage();
+        return;
+    }
     if( !strncmp(cmd, "__DISP_", 7) )
-    {   ResetDisplayLayers();
+    {   AppliedDisplayFilters |= FILTER_DISPLAY;   ResetDisplayLayers();
         if( !strcmp(cmd, "__DISP_WIRE__") )          ExecSingleCmd( "wireframe on" );
         else if( !strcmp(cmd, "__DISP_ATOMS__") )    ExecSingleCmd( "spacefill 65" );
         else if( !strcmp(cmd, "__DISP_BACKBONE__") ) ExecSingleCmd( "backbone 100" );
@@ -433,6 +466,7 @@ void RunRasMolCmd( const char *cmd )
     }
     if( !strcmp(cmd, "__TOGGLE_FUNCGROUPS__") || !strcasecmp(cmd, "groups") )
     {   if( cmd[0] != '_' ) AddHistory( cmd );
+        AppliedDisplayFilters |= FILTER_FUNCGROUPS;
         ToggleFuncGroupsMode( 0 );
         TransferImage();
         return;
@@ -450,8 +484,23 @@ void RunRasMolCmd( const char *cmd )
         TransferImage();
         return;
     }
+    if( !strcmp(cmd, "__TOGGLE_POCKET__") || !strcasecmp(cmd, "pocket") )
+    {   if( cmd[0] != '_' ) AddHistory( cmd );
+        AppliedDisplayFilters |= FILTER_POCKET;
+        ToggleBindingPocket( 0.0 );
+        TransferImage();
+        return;
+    }
+    if( !strncasecmp(cmd, "pocket ", 7) )
+    {   AddHistory( cmd );
+        if( !strcasecmp(cmd + 7, "off") ) ToggleBindingPocket( 0.0 );
+        else ToggleBindingPocket( atof(cmd + 7) );
+        TransferImage();
+        return;
+    }
     if( !strcmp(cmd, "__TOGGLE_HBONDS__") || !strcasecmp(cmd, "hbonds") )
     {   if( cmd[0] != '_' ) AddHistory( cmd );
+        AppliedDisplayFilters |= FILTER_HBONDS;
         ToggleHBondsMode( 0 );
         TransferImage();
         return;

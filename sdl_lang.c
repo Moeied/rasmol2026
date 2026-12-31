@@ -26,7 +26,7 @@ MenuCategory Menus[NUM_MENUS] = {
         { "Save PNG...",     "__SAVE_PNG__" },
         { "Exit",            "exit" }
     }},
-    { "Display", 80, 82, 9, {
+    { "Display", 80, 82, 11, {
         { "Wireframe",  "__DISP_WIRE__" },
         { "Atoms Only", "__DISP_ATOMS__" },
         { "Backbone",   "__DISP_BACKBONE__" },
@@ -35,7 +35,9 @@ MenuCategory Menus[NUM_MENUS] = {
         { "Ribbons",    "__DISP_RIBBONS__" },
         { "Cartoons",   "__DISP_CARTOONS__" },
         { "H-Bonds & Interactions", "__TOGGLE_HBONDS__" },
-        { "OpenGL 3.3 GPU Mode", "__TOGGLE_GL33__" }
+        { "Binding Pocket (5 A)", "__TOGGLE_POCKET__" },
+        { "OpenGL 3.3 GPU Mode", "__TOGGLE_GL33__" },
+        { "Reset Display", "__RESET_DISPLAY__" }
     }},
     { "Colours", 166, 82, 7, {
         { "CPK",         "color cpk" },
@@ -127,7 +129,9 @@ void RebuildMenuLabels(void)
     Menus[1].items[5].label = TR(12);
     Menus[1].items[6].label = TR(13);
     Menus[1].items[7].label = TR(134);
-    Menus[1].items[8].label = TR(320);
+    Menus[1].items[8].label = "Bindingslomme (5 A)";
+    Menus[1].items[9].label = TR(320);
+    Menus[1].items[10].label = "Tilbakestill visning";
 
     Menus[2].title = TR(14);
     Menus[2].items[0].label = TR(15);

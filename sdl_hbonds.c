@@ -1,3 +1,4 @@
+extern int GL33AtomShaderMode;
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -264,4 +265,86 @@ void DrawHBondsOverlay(void)
             DrawBoldText( bx + 30, by + 62, buf, 4 );
         }
     }
+}
+
+static int BindingPocketActive = 0;
+
+static void RunPocketCmd( const char *c )
+{
+    strncpy( CurLine, c, MAXLINELEN - 1 );
+    CurLine[MAXLINELEN - 1] = '\0';
+    ExecuteCommand();
+}
+
+void ToggleBindingPocket( double radiusAng )
+{
+    char cmd[128];
+    if( !Database )
+    {   snprintf( CmdStatus, sizeof(CmdStatus), "Last inn et protein med ligand forst (f.eks. 4HHB)" );
+        return;
+    }
+
+    if( radiusAng <= 0.0 && BindingPocketActive )
+    {   BindingPocketActive = 0;
+        ShowHBondsOverlay = 0;
+        HBondsLigandOnly = 0;
+        RunPocketCmd( "select all" );
+        RunPocketCmd( "wireframe off" );
+        RunPocketCmd( "spacefill off" );
+        RunPocketCmd( "backbone off" );
+        RunPocketCmd( "ribbons" );
+        RunPocketCmd( "color chain" );
+        RunPocketCmd( "select hetero and not water" );
+        RunPocketCmd( "wireframe 40" );
+        RunPocketCmd( "spacefill 85" );
+        RunPocketCmd( "color cpk" );
+        RunPocketCmd( "select all" );
+        snprintf( CmdStatus, sizeof(CmdStatus), "Bindingslomme-modus AV (normal proteinvisning)" );
+        ReDrawFlag |= RFRefresh | RFColour;
+        return;
+    }
+
+    if( radiusAng <= 0.0 ) radiusAng = 5.0;
+    BindingPocketActive = 1;
+    GL33AtomShaderMode = 0;
+
+    /* 1. Dempet ryggrad for hele proteinet */
+    RunPocketCmd( "select all" );
+    RunPocketCmd( "wireframe off" );
+    RunPocketCmd( "spacefill off" );
+    RunPocketCmd( "ribbons off" );
+    RunPocketCmd( "cartoons off" );
+    RunPocketCmd( "backbone 55" );
+    RunPocketCmd( "color" );
+
+    /* 2. Fremhev alle aminosyrerester innenfor radiusAng (default 5.0 A) rundt liganden/metallionet */
+    snprintf( cmd, sizeof(cmd), "select within(%.2f, hetero and not water) and protein", radiusAng );
+    RunPocketCmd( cmd );
+    RunPocketCmd( "wireframe 36" );
+    RunPocketCmd( "spacefill 62" );
+    RunPocketCmd( "color cpk" );
+
+    /* 3. Fremhev selve liganden / hem-gruppen / metallionet tydelig i midten */
+    RunPocketCmd( "select hetero and not water" );
+    RunPocketCmd( "wireframe 48" );
+    RunPocketCmd( "spacefill 92" );
+    RunPocketCmd( "color cpk" );
+    RunPocketCmd( "select all" );
+
+    /* 4. Vis kun vekselvirkninger (H-bindinger, saltbroer, metallkoordinasjon) til liganden */
+    ShowHBondsOverlay = 1;
+    HBondsLigandOnly = 1;
+    RebuildInteractionCache();
+
+    snprintf( CmdStatus, sizeof(CmdStatus),
+              "Bindingslomme (%.1f A): H-bindinger:%d, Saltbroer:%d, Metall:%d",
+              radiusAng, CountHBond, CountSalt, CountMetal );
+    ReDrawFlag |= RFRefresh | RFColour;
+}
+
+void ResetPocketState(void)
+{
+    BindingPocketActive = 0;
+    ShowHBondsOverlay = 0;
+    HBondsLigandOnly = 0;
 }
