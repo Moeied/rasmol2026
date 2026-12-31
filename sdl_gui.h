@@ -167,4 +167,6 @@ int TryNaturalLanguageCommand( const char *raw );
 void OpenExport3DDialog(void);
 int ExportMolecule3DPrint( const char *format, const char *customPath );
 
+void ResetAll3DViews(void);
+
 #endif
