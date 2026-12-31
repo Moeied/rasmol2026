@@ -39,6 +39,14 @@ int RunNativeChoiceDialog( const char *title, const char *subtitle,
 
     while( !done )
     {   int maxChars = title ? (int)strlen(title) : 20;
+        if( GuiWindow )
+        {   int ww = 0, wh = 0;
+            SDL_GetWindowSize( GuiWindow, &ww, &wh );
+            if( ww >= 320 && wh >= 240 && (ww != XRange || wh != YRange) )
+            {   XRange = ww;
+                YRange = wh;
+            }
+        }
         int k, optFont = 10;
         if( subtitle && (int)strlen(subtitle) > maxChars ) maxChars = (int)strlen(subtitle);
         if( inputPrompt && (int)strlen(inputPrompt) > maxChars ) maxChars = (int)strlen(inputPrompt);
@@ -150,13 +158,19 @@ int RunNativeChoiceDialog( const char *title, const char *subtitle,
             int cancelW = 120;
             int okW = boxW - 48 - cancelW;
 
-            if( mx < bx || mx > bx + boxW || my < by || my > by + boxH )
-            {   done = 1;
-                accepted = 0;
-            } else if( my >= listTop && my < listTop + numOpts * 34 )
-            {   selected = (my - listTop) / 34;
-                textLen = 0;
-                textBuf[0] = '\0';
+            if( my >= listTop && my < listTop + numOpts * 34 )
+            {   int clicked = (my - listTop) / 34;
+                if( ev.button.clicks >= 2 || clicked == selected )
+                {   selected = clicked;
+                    textLen = 0;
+                    textBuf[0] = '\0';
+                    done = 1;
+                    accepted = 1;
+                } else
+                {   selected = clicked;
+                    textLen = 0;
+                    textBuf[0] = '\0';
+                }
             } else if( my >= btnY && my <= btnY + 30 )
             {   if( mx >= bx + 18 && mx <= bx + 18 + okW )
                 {   done = 1;
@@ -171,6 +185,8 @@ int RunNativeChoiceDialog( const char *title, const char *subtitle,
 
     SDL_StopTextInput();
     NativeDialogActive = 0;
+    FillRectBuffer( 0, MENU_H, XRange, YRange - MENU_H, 0x00070D19 );
+    ReDrawFlag |= RFRefresh | RFColour;
 
     if( accepted )
     {   if( textLen > 0 )

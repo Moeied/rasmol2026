@@ -215,68 +215,29 @@ void GetHelpScriptPath( char *out, size_t outSize )
     }
 }
 
-static void OpenPDBDialog()
+int RunNativeFileDialog( int isSave, const char *title, char *outPath, size_t outSize );
+
+void ResetAll3DViews(void);
+
+static void OpenPDBDialog(void)
 {
-    FILE *fp = NULL;
-    char path[512] = "";
-    char loadCmd[540];
-    char scriptPath[600];
-    char pyCmd[700];
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( pyCmd, sizeof(pyCmd), "python \"%s\" --open-pdb", scriptPath );
-#else
-    snprintf( pyCmd, sizeof(pyCmd), "python3 \"%s\" --open-pdb", scriptPath );
-#endif
-
-    fp = popen( pyCmd, "r" );
-    if( fp )
-    {   if( fgets(path, sizeof(path), fp) )
-        {   size_t len = strlen(path);
-            while( len > 0 && (path[len - 1] == '\n' || path[len - 1] == '\r') )
-                path[--len] = '\0';
-        }
-        pclose( fp );
+    char path[512];
+    char loadCmd[560];
+    path[0] = 0;
+    if( !FBuffer ) CreateImage();
+    if( RunNativeFileDialog( 0, TR(1), path, sizeof(path) ) && path[0] != 0 )
+    {   ResetAll3DViews();
+        strncpy( CurLine, "zap", MAXLINELEN - 1 );
+        CurLine[MAXLINELEN - 1] = 0;
+        ExecuteCommand();
+        snprintf( loadCmd, sizeof(loadCmd), "load \"%s\"", path );
+        RunRasMolCmd( loadCmd );
+        ReDrawFlag |= RFInitial | RFRefresh | RFColour;
+        RefreshScreen();
+        TransferImage();
     }
-
     if( GuiWindow )
         SDL_RaiseWindow( GuiWindow );
-
-    if( path[0] != '\0' )
-    {   ShowFuncGroupsOverlay = 0;
-        ShowHBondsOverlay = 0;
-        strncpy( CurLine, "zap", MAXLINELEN - 1 );
-        CurLine[MAXLINELEN - 1] = '\0';
-        ExecuteCommand();
-        if( FBuffer )
-            memset( FBuffer, 0, (Long)XRange * YRange * sizeof(Pixel) );
-
-        size_t plen = strlen(path);
-        if( plen > 4 && !strcasecmp(path + plen - 4, ".cif") )
-            snprintf( loadCmd, sizeof(loadCmd), "load cif \"%s\"", path );
-        else
-            snprintf( loadCmd, sizeof(loadCmd), "load \"%s\"", path );
-        AddHistory( loadCmd );
-        strncpy( CurLine, loadCmd, MAXLINELEN - 1 );
-        CurLine[MAXLINELEN - 1] = '\0';
-        ExecuteCommand();
-        snprintf( CmdStatus, sizeof(CmdStatus), "OK: %s", path );
-    }
-}
-
-static void ShowHelpDialog(void)
-{
-    char scriptPath[600];
-    char pyCmd[700];
-
-    GetHelpScriptPath( scriptPath, sizeof(scriptPath) );
-#ifdef _WIN32
-    snprintf( pyCmd, sizeof(pyCmd), "start \"\" pythonw \"%s\"", scriptPath );
-#else
-    snprintf( pyCmd, sizeof(pyCmd), "python3 \"%s\" >/dev/null 2>&1 &", scriptPath );
-#endif
-    system( pyCmd );
 }
 
 static void ShowAboutDialog(void)
@@ -433,6 +394,8 @@ void RunRasMolCmd( const char *cmd )
 {
     if( !cmd || !*cmd ) return;
 
+    if( !strncasecmp(cmd, "pubchem ", 8) ) { AddHistory(cmd); FetchPubChemByName(cmd + 8); return; }
+    if( !strncasecmp(cmd, "fetch name ", 11) ) { AddHistory(cmd); FetchPubChemByName(cmd + 11); return; }
     if( !strncasecmp(cmd, "load ", 5) )
     {   const char *p = cmd + 5;
         char path[512];
@@ -445,7 +408,10 @@ void RunRasMolCmd( const char *cmd )
         {   AddHistory( cmd );
             AtomViewActive = 0; NucleusViewActive = 0; ReactionViewActive = 0; EnzymeViewActive = 0; OrbitalViewActive = 0; ElectroViewActive = 0; TitrationViewActive = 0; CrystalViewActive = 0;
             if( LoadCIFFile(path) )
-                snprintf( CmdStatus, sizeof(CmdStatus), "CIF: %s", path );
+            {   snprintf( CmdStatus, sizeof(CmdStatus), "CIF: %s", path );
+                ReDrawFlag |= RFInitial | RFRefresh | RFColour;
+                RefreshScreen();
+            }
             else
                 snprintf( CmdStatus, sizeof(CmdStatus), "Feil ved lesing av CIF: %s", path );
             TransferImage();
@@ -777,6 +743,7 @@ void RunRasMolCmd( const char *cmd )
         TransferImage();
         return;
     }
+    if( !strcmp(cmd, "__FETCH_PUBCHEM__") ) { OpenPubChemDialog(); return; }
     if( !strcmp(cmd, "__FETCH_PDB__") )
     {   FetchAndLoadPDB();
         return;

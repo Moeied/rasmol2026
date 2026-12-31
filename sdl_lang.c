@@ -18,9 +18,10 @@ static const char *LangCmdTokens[MAX_LANG_FILES] = {
 };
 
 MenuCategory Menus[NUM_MENUS] = {
-    { "File", 8, 68, 5, {
+    { "File", 8, 68, 6, {
         { "Open PDB...",     "__OPEN_PDB__" },
         { "Fetch PDB ID...", "__FETCH_PDB__" },
+        { "Fetch PubChem...", "__FETCH_PUBCHEM__" },
         { "Close Molecule",  "zap" },
         { "Save PNG...",     "__SAVE_PNG__" },
         { "Exit",            "exit" }
@@ -113,9 +114,9 @@ void RebuildMenuLabels(void)
     Menus[0].title = TR(1);
     Menus[0].items[0].label = TR(2);
     Menus[0].items[1].label = TR(94);
-    Menus[0].items[2].label = TR(3);
-    Menus[0].items[3].label = TR(4);
-    Menus[0].items[4].label = TR(5);
+    Menus[0].items[3].label = TR(3);
+    Menus[0].items[4].label = TR(4);
+    Menus[0].items[5].label = TR(5);
 
     Menus[1].title = TR(6);
     Menus[1].items[0].label = TR(7);
